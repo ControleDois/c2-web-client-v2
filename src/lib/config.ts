@@ -76,6 +76,8 @@ export interface ConfigRecord {
 
   // Gestão de Compras
   purchase_management_enabled?: boolean
+  // Notas de entrada pelo QR Code da NFC-e de compra
+  purchase_notes_enabled?: boolean
   // Controle de validade de produtos abertos (etiquetas) e tamanho da etiqueta em mm
   shelf_life_enabled?: boolean
   shelf_label_width_mm?: number
@@ -425,6 +427,8 @@ export interface ConfigPayload {
   vehicle_inspection_checklist_items?: string[] | null
 
   purchase_management_enabled?: boolean
+  // Notas de entrada pelo QR Code da NFC-e de compra
+  purchase_notes_enabled?: boolean
   // Controle de validade de produtos abertos (etiquetas) e tamanho da etiqueta em mm
   shelf_life_enabled?: boolean
   shelf_label_width_mm?: number

@@ -82,6 +82,7 @@ export type AppPage =
   | 'financing-sales'
   | 'purchase-management'
   | 'purchase-requests'
+  | 'purchase-notes'
   | 'nfes'
   | 'nfe-manifests'
   | 'nfe-nature-operations'
@@ -127,6 +128,8 @@ interface AppShellProps {
   onGoToMatrixCompany: () => void
   onLogout: () => void
   purchaseManagementEnabled?: boolean
+  // Notas de entrada (QR Code da NFC-e de compra)
+  purchaseNotesEnabled?: boolean
   nfeModuleEnabled?: boolean
   nfseModuleEnabled?: boolean
   timeClockEnabled?: boolean
@@ -150,7 +153,8 @@ function buildNavGroups(
   timeClockEnabled?: boolean,
   nfseModuleEnabled?: boolean,
   mealAllowanceEnabled?: boolean,
-  shelfLifeEnabled?: boolean
+  shelfLifeEnabled?: boolean,
+  purchaseNotesEnabled?: boolean
 ): NavGroup[] {
   const emprestimo = isEmprestimo(systemType)
   const padaria = isPadaria(systemType)
@@ -341,11 +345,16 @@ function buildNavGroups(
     })
   }
 
+  // Notas de entrada: ligadas na configuração ou com o módulo de NF-e (o Manifesto importa para elas).
+  const purchaseItems: NavItem[] = []
   if (purchaseManagementEnabled) {
-    groups.push({
-      title: 'Compras',
-      items: [{ page: 'purchase-management', label: 'Gestão de Compras', icon: BoxIcon }],
-    })
+    purchaseItems.push({ page: 'purchase-management', label: 'Gestão de Compras', icon: BoxIcon })
+  }
+  if (purchaseNotesEnabled || nfeModuleEnabled) {
+    purchaseItems.push({ page: 'purchase-notes', label: 'Notas de entrada', icon: FileTextIcon })
+  }
+  if (purchaseItems.length) {
+    groups.push({ title: 'Compras', items: purchaseItems })
   }
 
   if (timeClockEnabled) {
@@ -405,6 +414,7 @@ export function AppShell({
   onGoToMatrixCompany,
   onLogout,
   purchaseManagementEnabled,
+  purchaseNotesEnabled,
   nfeModuleEnabled,
   nfseModuleEnabled,
   timeClockEnabled,
@@ -420,7 +430,8 @@ export function AppShell({
     timeClockEnabled,
     nfseModuleEnabled,
     mealAllowanceEnabled,
-    shelfLifeEnabled
+    shelfLifeEnabled,
+    purchaseNotesEnabled
   )
 
   function handleNavigate(page: AppPage) {

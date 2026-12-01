@@ -92,6 +92,7 @@ function buildConfigPayload(companyId: string, config: ConfigRecord | null): Con
     vehicle_inspection_checklist_enabled: config?.vehicle_inspection_checklist_enabled ?? false,
     vehicle_inspection_checklist_items: config?.vehicle_inspection_checklist_items ?? [],
     purchase_management_enabled: config?.purchase_management_enabled ?? false,
+    purchase_notes_enabled: config?.purchase_notes_enabled ?? false,
     shelf_life_enabled: config?.shelf_life_enabled ?? false,
     shelf_label_width_mm: config?.shelf_label_width_mm ?? 60,
     shelf_label_height_mm: config?.shelf_label_height_mm ?? 40,

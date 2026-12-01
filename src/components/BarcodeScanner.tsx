@@ -10,10 +10,13 @@ interface BarcodeScannerProps {
   className?: string
   // Conteúdo por cima da câmera (botões, dicas)
   children?: React.ReactNode
+  // 'qr': só QR Code (ex.: cupom da NFC-e), com mira quadrada.
+  mode?: 'product' | 'qr'
 }
 
 // Só os formatos de produto: quanto menos formatos, mais rápida a leitura.
 const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'itf', 'code_39']
+const QR_FORMATS = ['qr_code']
 // Faixa da imagem analisada (centro da câmera, onde fica a mira) e tamanho dela em pixels.
 const CROP_WIDTH = 0.9
 const CROP_HEIGHT = 0.5
@@ -22,34 +25,36 @@ const INTERVAL_MS = 70
 
 type Detector = { detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]> }
 
-let polyfill: Promise<Detector> | null = null
+const polyfills: Record<string, Promise<Detector>> = {}
 
 // Leitor do próprio navegador quando existe (Chrome/Android); no iPhone (Safari não tem),
 // o zxing-cpp em WebAssembly, servido pelo nosso próprio site.
-async function createDetector(): Promise<Detector> {
+async function createDetector(wanted: string[] = FORMATS): Promise<Detector> {
   const Native = (window as unknown as {
     BarcodeDetector?: { new (o: { formats: string[] }): Detector; getSupportedFormats?: () => Promise<string[]> }
   }).BarcodeDetector
   if (Native) {
     try {
       const supported = (await Native.getSupportedFormats?.()) ?? []
-      const formats = FORMATS.filter((format) => supported.includes(format))
-      if (formats.includes('ean_13')) return new Native({ formats })
+      const formats = wanted.filter((format) => supported.includes(format))
+      if (formats.includes(wanted[0])) return new Native({ formats })
     } catch {
       // usa o WebAssembly
     }
   }
-  polyfill ??= import('barcode-detector/ponyfill').then(({ BarcodeDetector, prepareZXingModule }) => {
+  const key = wanted.join(',')
+  polyfills[key] ??= import('barcode-detector/ponyfill').then(({ BarcodeDetector, prepareZXingModule }) => {
     prepareZXingModule({
       overrides: { locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? wasmUrl : prefix + path) },
       fireImmediately: true,
     })
-    return new BarcodeDetector({ formats: FORMATS as never }) as unknown as Detector
+    return new BarcodeDetector({ formats: wanted as never }) as unknown as Detector
   })
-  return polyfill
+  return polyfills[key]
 }
 
-export function BarcodeScanner({ onScan, paused = false, repeatAfterMs = 1200, className = '', children }: BarcodeScannerProps) {
+export function BarcodeScanner({ onScan, paused = false, repeatAfterMs = 1200, className = '', children, mode = 'product' }: BarcodeScannerProps) {
+  const qr = mode === 'qr'
   const videoRef = useRef<HTMLVideoElement>(null)
   const last = useRef<{ code: string; at: number }>({ code: '', at: 0 })
   const pausedRef = useRef(paused)
@@ -87,7 +92,7 @@ export function BarcodeScanner({ onScan, paused = false, repeatAfterMs = 1200, c
       }
       try {
         const [detector, media] = await Promise.all([
-          createDetector(),
+          createDetector(qr ? QR_FORMATS : FORMATS),
           navigator.mediaDevices.getUserMedia({
             video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
             audio: false,
@@ -113,8 +118,9 @@ export function BarcodeScanner({ onScan, paused = false, repeatAfterMs = 1200, c
           if (stopped) return
           if (!pausedRef.current && video.readyState >= 2 && video.videoWidth) {
             // Recorta o centro (onde fica a mira) e reduz: menos pixels, leitura bem mais rápida.
-            const sw = video.videoWidth * CROP_WIDTH
-            const sh = video.videoHeight * CROP_HEIGHT
+            const side = Math.min(video.videoWidth, video.videoHeight) * 0.9
+            const sw = qr ? side : video.videoWidth * CROP_WIDTH
+            const sh = qr ? side : video.videoHeight * CROP_HEIGHT
             const scale = Math.min(1, MAX_SIDE / Math.max(sw, sh))
             canvas.width = Math.round(sw * scale)
             canvas.height = Math.round(sh * scale)
@@ -145,7 +151,7 @@ export function BarcodeScanner({ onScan, paused = false, repeatAfterMs = 1200, c
       window.clearTimeout(timer)
       stream?.getTracks().forEach((track) => track.stop())
     }
-  }, [])
+  }, [qr])
 
   async function toggleTorch() {
     if (!torch) return
@@ -165,9 +171,13 @@ export function BarcodeScanner({ onScan, paused = false, repeatAfterMs = 1200, c
         <>
           <video ref={videoRef} muted autoPlay playsInline disablePictureInPicture className="pointer-events-none h-full w-full object-cover" />
           {/* Mira: a faixa clara é a parte analisada */}
-          <div className="pointer-events-none absolute inset-x-[7%] top-1/2 h-[42%] -translate-y-1/2 rounded-xl border-2 border-white/90 shadow-[0_0_0_999px_rgba(0,0,0,0.3)]">
-            <div className="absolute inset-x-3 top-1/2 h-0.5 -translate-y-1/2 animate-pulse bg-[var(--red-500)]" />
-          </div>
+          {qr ? (
+            <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square h-[70%] max-w-[85%] -translate-x-1/2 -translate-y-1/2 rounded-xl border-2 border-white/90 shadow-[0_0_0_999px_rgba(0,0,0,0.3)]" />
+          ) : (
+            <div className="pointer-events-none absolute inset-x-[7%] top-1/2 h-[42%] -translate-y-1/2 rounded-xl border-2 border-white/90 shadow-[0_0_0_999px_rgba(0,0,0,0.3)]">
+              <div className="absolute inset-x-3 top-1/2 h-0.5 -translate-y-1/2 animate-pulse bg-[var(--red-500)]" />
+            </div>
+          )}
           {starting && <div className="absolute inset-0 flex items-center justify-center text-[13px] font-semibold text-white/80">Abrindo a câmera…</div>}
           {paused && !starting && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/55 text-[13px] font-semibold text-white">Leitura pausada</div>

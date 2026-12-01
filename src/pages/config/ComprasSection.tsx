@@ -23,6 +23,20 @@ export function ComprasSection({ value, onChange, onOpenPurchaseManagement }: Co
         uso interno), com alerta de estoque baixo e envio de solicitações de compra.
       </p>
 
+      <label className="mt-2 flex items-center gap-2.5 border-t border-[var(--border)] pt-4">
+        <input
+          type="checkbox"
+          checked={Boolean(value.purchase_notes_enabled)}
+          onChange={(event) => onChange({ purchase_notes_enabled: event.target.checked })}
+          className="h-4 w-4 accent-[var(--blue-500)]"
+        />
+        <span className="text-[13.5px] font-semibold text-[var(--ink)]">Ativar Notas de entrada (QR Code da NFC-e)</span>
+      </label>
+      <p className="text-[12.5px] text-[var(--muted)]">
+        Quem compra no CPF ou CNPJ da empresa lê o QR Code do cupom pelo celular e a nota aparece em Compras › Notas de
+        entrada, para escolher os produtos e dar entrada no estoque. Não precisa do Manifesto nem do módulo de NF-e.
+      </p>
+
       {value.purchase_management_enabled && (
         <button
           type="button"

@@ -127,6 +127,7 @@ import type { Modality, SalesStatusFilter } from './lib/loanModalities'
 import { TowingCollectionPage } from './pages/TowingCollectionPage'
 import { VehicleRentalOperationsPage } from './pages/VehicleRentalOperationsPage'
 import { PurchaseManagementPage } from './pages/PurchaseManagementPage'
+import { PurchaseNotesPage } from './pages/PurchaseNotesPage'
 import { PurchaseRequestsPage } from './pages/PurchaseRequestsPage'
 import { TowingBillingReportPage } from './pages/TowingBillingReportPage'
 import { TimeClockPage } from './pages/TimeClockPage'
@@ -166,6 +167,7 @@ function App() {
   })
   const [switchingCompany, setSwitchingCompany] = useState(false)
   const [purchaseManagementEnabled, setPurchaseManagementEnabled] = useState(false)
+  const [purchaseNotesEnabled, setPurchaseNotesEnabled] = useState(false)
   const [nfeModuleEnabled, setNfeModuleEnabled] = useState(false)
   const [nfseModuleEnabled, setNfseModuleEnabled] = useState(false)
   const [timeClockEnabled, setTimeClockEnabled] = useState(false)
@@ -176,6 +178,7 @@ function App() {
   useEffect(() => {
     if (!session || !activeCompany) {
       setPurchaseManagementEnabled(false)
+      setPurchaseNotesEnabled(false)
       setNfeModuleEnabled(false)
       setNfseModuleEnabled(false)
       setTimeClockEnabled(false)
@@ -188,6 +191,7 @@ function App() {
       .then((config) => {
         if (!cancelled) {
           setPurchaseManagementEnabled(Boolean(config.purchase_management_enabled))
+          setPurchaseNotesEnabled(Boolean(config.purchase_notes_enabled))
           setNfeModuleEnabled(Boolean(config.nfe_module_enabled))
           setNfseModuleEnabled(Boolean(config.nfse_module_enabled))
           setTimeClockEnabled(Boolean(config.time_clock_enabled))
@@ -198,6 +202,7 @@ function App() {
       .catch(() => {
         if (!cancelled) {
           setPurchaseManagementEnabled(false)
+          setPurchaseNotesEnabled(false)
           setNfeModuleEnabled(false)
           setNfseModuleEnabled(false)
           setTimeClockEnabled(false)
@@ -1277,6 +1282,8 @@ function App() {
           onViewHistory={() => handleNavigate('purchase-requests')}
         />
       )
+    } else if (page === 'purchase-notes') {
+      pageContent = <PurchaseNotesPage session={session} company={activeCompany} />
     } else if (page === 'purchase-requests') {
       pageContent = (
         <PurchaseRequestsPage
@@ -1365,6 +1372,7 @@ function App() {
         onGoToMatrixCompany={handleGoToMatrixCompany}
         onLogout={handleLogout}
         purchaseManagementEnabled={purchaseManagementEnabled}
+        purchaseNotesEnabled={purchaseNotesEnabled}
         nfeModuleEnabled={nfeModuleEnabled}
         nfseModuleEnabled={nfseModuleEnabled}
         timeClockEnabled={timeClockEnabled}
