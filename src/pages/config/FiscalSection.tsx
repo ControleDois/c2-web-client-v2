@@ -362,6 +362,52 @@ export function FiscalSection({ value, onChange, config, session, company }: Fis
                   onChange={(v) => onChange({ nfse_homologacao_numero: v })}
                 />
               </div>
+              <div className="mt-2 rounded-xl border border-[var(--border)] p-3.5">
+                <p className="text-[13px] font-semibold text-[var(--ink)]">ISS padrão da empresa</p>
+                <p className="mb-3 text-[12px] text-[var(--muted)]">
+                  Usado nas NFS-e quando o serviço não tem código próprio. Confira com a contabilidade o código da
+                  atividade da empresa (LC 116).
+                </p>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <TextField
+                    label="Código de tributação nacional"
+                    icon={<TagIcon className="h-4 w-4" />}
+                    placeholder="6 dígitos (ex.: 140101)"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={value.nfse_codigo_tributacao_nacional ?? ''}
+                    onChange={(event) =>
+                      onChange({ nfse_codigo_tributacao_nacional: event.target.value.replace(/\D/g, '').slice(0, 6) || null })
+                    }
+                  />
+                  <TextField
+                    label="Código de tributação municipal"
+                    icon={<TagIcon className="h-4 w-4" />}
+                    placeholder="Opcional"
+                    maxLength={20}
+                    value={value.nfse_codigo_tributacao_municipal ?? ''}
+                    onChange={(event) => onChange({ nfse_codigo_tributacao_municipal: event.target.value.trim() || null })}
+                  />
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[12px] font-semibold text-[var(--ink-soft)]">Alíquota ISS (%)</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min={0}
+                      max={100}
+                      placeholder="Ex.: 2,00"
+                      value={value.nfse_aliquota_iss ?? ''}
+                      onChange={(event) =>
+                        onChange({ nfse_aliquota_iss: event.target.value === '' ? null : Number(event.target.value) })
+                      }
+                      className="w-full rounded-xl bg-[var(--page)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] ring-1 ring-transparent transition focus:outline-none focus:ring-[var(--blue-300)]"
+                    />
+                  </label>
+                </div>
+                {value.nfse_codigo_tributacao_nacional && value.nfse_codigo_tributacao_nacional.length !== 6 && (
+                  <p className="mt-2 text-[12px] font-semibold text-[var(--red-500)]">O código nacional tem 6 dígitos.</p>
+                )}
+              </div>
             </>
           )}
         </div>

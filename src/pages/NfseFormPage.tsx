@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { MoneyInput } from '../components/form/MoneyInput'
 import { createNfse, updateNfse, fetchNfse, type NfsePayload } from '../lib/nfse'
 import { fetchCompany } from '../lib/companies'
+import { fetchConfig } from '../lib/config'
 import { fetchPeople, fetchPerson, type PersonRecord } from '../lib/people'
 import { ApiError } from '../lib/api'
 import { SearchSelectField } from '../components/form/SearchSelectField'
@@ -48,11 +49,25 @@ export function NfseFormPage({ session, company, nfseId, onBack, onSaved }: Nfse
   const [valorServico, setValorServico] = useState('')
   const [descontoIncondicionado, setDescontoIncondicionado] = useState('')
   const [descontoCondicionado, setDescontoCondicionado] = useState('')
-  const [codigoTributacaoNacionalIss, setCodigoTributacaoNacionalIss] = useState('010101')
+  const [codigoTributacaoNacionalIss, setCodigoTributacaoNacionalIss] = useState('')
   const [dataCompetencia, setDataCompetencia] = useState(todayISO())
   const [pedidoCompra, setPedidoCompra] = useState('')
   const [informacoesComplementares, setInformacoesComplementares] = useState('')
   const [inscricaoMunicipalTomador, setInscricaoMunicipalTomador] = useState('')
+
+  useEffect(() => {
+    if (nfseId) return
+    let cancelled = false
+    fetchConfig(session.token.token, company.id)
+      .then((config) => {
+        const code = config?.nfse_codigo_tributacao_nacional
+        if (!cancelled && code) setCodigoTributacaoNacionalIss((current) => current || code)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [nfseId, session.token.token, company.id])
 
   useEffect(() => {
     if (!nfseId) return
@@ -67,7 +82,7 @@ export function NfseFormPage({ session, company, nfseId, onBack, onSaved }: Nfse
         setValorServico(String(nfse.valor_servico ?? ''))
         setDescontoIncondicionado(nfse.desconto_incondicionado ? String(nfse.desconto_incondicionado) : '')
         setDescontoCondicionado(nfse.desconto_condicionado ? String(nfse.desconto_condicionado) : '')
-        setCodigoTributacaoNacionalIss(nfse.codigo_tributacao_nacional_iss ?? '010101')
+        setCodigoTributacaoNacionalIss(nfse.codigo_tributacao_nacional_iss ?? '')
         setDataCompetencia(nfse.data_competencia ? nfse.data_competencia.slice(0, 10) : todayISO())
         setPedidoCompra(nfse.pedido_compra ?? '')
         setInformacoesComplementares(nfse.informacoes_complementares ?? '')
@@ -303,7 +318,7 @@ export function NfseFormPage({ session, company, nfseId, onBack, onSaved }: Nfse
               <TextField
                 label="Código de tributação nacional (ISS)"
                 icon={<FileTextIcon className="h-4 w-4" />}
-                placeholder="010101"
+                placeholder="6 dígitos (padrão em Configurações > Fiscal)"
                 value={codigoTributacaoNacionalIss}
                 onChange={(event) => setCodigoTributacaoNacionalIss(event.target.value)}
               />

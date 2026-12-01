@@ -126,6 +126,9 @@ function buildConfigPayload(companyId: string, config: ConfigRecord | null): Con
     nfse_numero: config?.nfse_numero ?? undefined,
     nfse_homologacao_serie: config?.nfse_homologacao_serie ?? undefined,
     nfse_homologacao_numero: config?.nfse_homologacao_numero ?? undefined,
+    nfse_codigo_tributacao_nacional: config?.nfse_codigo_tributacao_nacional ?? null,
+    nfse_codigo_tributacao_municipal: config?.nfse_codigo_tributacao_municipal ?? null,
+    nfse_aliquota_iss: config?.nfse_aliquota_iss ?? null,
 
     multa_modalidade: config?.multa_modalidade ?? undefined,
     multa_valor: config?.multa_valor ?? undefined,

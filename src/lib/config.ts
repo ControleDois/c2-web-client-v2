@@ -112,6 +112,9 @@ export interface ConfigRecord {
   nfse_numero?: number | null
   nfse_homologacao_serie?: number | null
   nfse_homologacao_numero?: number | null
+  nfse_codigo_tributacao_nacional?: string | null
+  nfse_codigo_tributacao_municipal?: string | null
+  nfse_aliquota_iss?: number | null
 
   // NFC-e - usa o mesmo provedor e credenciais (Focus/servidor próprio) do
   // módulo de NFe, mas com série/numeração/CSC próprios. Ambiente: 0 =
@@ -461,6 +464,9 @@ export interface ConfigPayload {
   nfse_numero?: number
   nfse_homologacao_serie?: number
   nfse_homologacao_numero?: number
+  nfse_codigo_tributacao_nacional?: string | null
+  nfse_codigo_tributacao_municipal?: string | null
+  nfse_aliquota_iss?: number | null
 
   multa_modalidade?: number
   multa_valor?: number
