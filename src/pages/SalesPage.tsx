@@ -11,6 +11,7 @@ import { FORM_PAYMENT_LABELS } from '../lib/bills'
 import { ApiError } from '../lib/api'
 import { formatCurrency, formatDate, formatDateTime } from '../lib/format'
 import { Select } from '../components/form/Select'
+import { MonthFilterBar } from '../components/MonthFilterBar'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { RowActionsMenu, type RowAction } from '../components/RowActionsMenu'
 import { CloseIcon, CoinIcon, EyeIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon } from '../components/icons'
@@ -188,6 +189,16 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
           </button>
         </div>
       </div>
+
+      <MonthFilterBar
+        dateFrom={dateStart}
+        dateTo={dateEnd}
+        onChange={(start, end) => {
+          setPage(1)
+          setDateStart(start)
+          setDateEnd(end)
+        }}
+      />
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">

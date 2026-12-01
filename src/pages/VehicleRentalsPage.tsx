@@ -20,6 +20,7 @@ import { SaleContractPreviewModal } from '../components/SaleContractPreviewModal
 import { SaleSendContractModal } from '../components/SaleSendContractModal'
 import { SaleQuitacaoPreviewModal } from '../components/SaleQuitacaoPreviewModal'
 import { ListEntityDateFilters, type EntityPick } from '../components/ListEntityDateFilters'
+import { MonthFilterBar } from '../components/MonthFilterBar'
 import { RentalOperationModal, type OperationMode } from '../components/RentalOperationModal'
 import { RenewRentalModal } from '../components/RenewRentalModal'
 import { RentalDetailsModal } from '../components/RentalDetailsModal'
@@ -582,6 +583,15 @@ export function VehicleRentalsPage({ session, company, onCreate, onEdit }: Vehic
           </button>
         </div>
       </div>
+
+      <MonthFilterBar
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        onChange={(start, end) => {
+          setDateFrom(start)
+          setDateTo(end)
+        }}
+      />
 
       <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
         <SearchIcon className="h-4 w-4 flex-none text-[var(--muted)]" />
