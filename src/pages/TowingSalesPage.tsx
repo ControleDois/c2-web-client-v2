@@ -140,7 +140,9 @@ function collectionStatusBadgeClass(value: number): string {
 
 function vehicleLabel(sale: TowingSaleRecord): string {
   const parts = [sale.vehicle?.brand, sale.vehicle?.model].filter(Boolean)
-  return parts.length ? parts.join(' ') : '—'
+  const label = parts.length ? parts.join(' ') : '—'
+  const extra = (sale.vehicles?.length ?? 0) - 1
+  return extra > 0 ? `${label} +${extra} ${extra === 1 ? 'veículo' : 'veículos'}` : label
 }
 
 function vehicleSummary(sale: TowingSaleRecord): string {
@@ -283,7 +285,8 @@ export function TowingSalesPage({ session, company, onCreate, onEdit }: TowingSa
       return (
         String(sale.code).includes(term) ||
         (sale.people?.name ?? '').toLowerCase().includes(term) ||
-        (sale.vehicle?.license_plate ?? '').toLowerCase().includes(term)
+        (sale.vehicle?.license_plate ?? '').toLowerCase().includes(term) ||
+        (sale.vehicles ?? []).some((item) => (item.vehicle?.license_plate ?? '').toLowerCase().includes(term))
       )
     })
   }, [sales, search, statusFilter])

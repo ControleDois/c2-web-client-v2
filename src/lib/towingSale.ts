@@ -15,6 +15,15 @@ export interface TowingVehicle {
   license_plate?: string | null
 }
 
+// Veículo de uma venda com vários veículos (na ordem de position; o primeiro é o vehicle da venda).
+export interface TowingSaleVehicle {
+  id: string
+  position: number
+  vehicle_id: string
+  vehicle_inspection_id?: string | null
+  vehicle?: TowingVehicle | null
+}
+
 export interface TowingSaleAddress {
   zip_code?: string
   address?: string
@@ -64,6 +73,7 @@ export interface TowingSaleRecord {
   people_id?: string
   vehicle?: TowingVehicle | null
   vehicle_id?: string
+  vehicles?: TowingSaleVehicle[]
   user?: TowingPerson | null
   user_id?: string
   collectionDriver?: TowingPerson | null
@@ -91,6 +101,8 @@ export interface TowingSalePayload {
   companyId: string
   people_id?: string
   vehicle_id?: string
+  // Todos os veículos, na ordem (o primeiro vira o vehicle_id).
+  vehicle_ids?: string[]
   user_id?: string
   status: number
   type: string

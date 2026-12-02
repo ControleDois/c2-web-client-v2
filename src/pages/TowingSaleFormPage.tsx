@@ -201,7 +201,8 @@ export function TowingSaleFormPage({ session, company, saleId, onBack, onSaved }
   const [reloadKey, setReloadKey] = useState(0)
 
   const [customer, setCustomer] = useState<{ id: string; label: string; sub?: string } | null>(null)
-  const [vehicle, setVehicle] = useState<{ id: string; label: string; sub?: string } | null>(null)
+  // Veículos da venda, na ordem (o cliente pode pedir para buscar vários no mesmo lugar).
+  const [vehicles, setVehicles] = useState<{ id: string; label: string; sub?: string }[]>([])
   const [responsible, setResponsible] = useState<{ id: string; label: string } | null>(null)
   const myCompanyPerson = useMyCompanyPerson(session, company)
 
@@ -249,10 +250,17 @@ export function TowingSaleFormPage({ session, company, saleId, onBack, onSaved }
       .then((sale: TowingSaleRecord) => {
         if (cancelled) return
         setCustomer(sale.people ? { id: sale.people.id, label: sale.people.name, sub: sale.people.document ?? undefined } : null)
-        setVehicle(
-          sale.vehicle
-            ? { id: sale.vehicle.id, label: [sale.vehicle.brand, sale.vehicle.model].filter(Boolean).join(' '), sub: sale.vehicle.license_plate ?? undefined }
-            : null
+        const saleVehicles = (sale.vehicles ?? [])
+          .slice()
+          .sort((a, b) => a.position - b.position)
+          .map((item) => item.vehicle)
+          .filter((item): item is NonNullable<typeof item> => Boolean(item))
+        setVehicles(
+          (saleVehicles.length ? saleVehicles : sale.vehicle ? [sale.vehicle] : []).map((item) => ({
+            id: item.id,
+            label: [item.brand, item.model].filter(Boolean).join(' ') || item.license_plate || 'Veículo',
+            sub: item.license_plate ?? undefined,
+          }))
         )
         setResponsible(sale.user ? { id: sale.user.id, label: sale.user.name } : null)
         setType(sale.type ?? 'retirada')
@@ -403,7 +411,8 @@ export function TowingSaleFormPage({ session, company, saleId, onBack, onSaved }
     const payload = {
       companyId: company.id,
       people_id: customer?.id,
-      vehicle_id: vehicle?.id,
+      vehicle_id: vehicles[0]?.id,
+      vehicle_ids: vehicles.map((item) => item.id),
       user_id: responsible?.id,
       status,
       type,
@@ -547,19 +556,49 @@ export function TowingSaleFormPage({ session, company, saleId, onBack, onSaved }
                 }
                 onClear={() => setCustomer(null)}
               />
-              <SearchSelectField
-                label="Veículo"
-                placeholder="Buscar por placa, marca ou modelo"
-                selectedLabel={vehicle?.label ?? null}
-                selectedSubLabel={vehicle?.sub}
-                onSearch={searchVehicles}
-                getOptionLabel={(item: VehicleRecord) => [item.brand, item.model].filter(Boolean).join(' ') || item.license_plate}
-                getOptionSubLabel={(item: VehicleRecord) => item.license_plate}
-                onSelect={(item: VehicleRecord) =>
-                  setVehicle({ id: item.id, label: [item.brand, item.model].filter(Boolean).join(' ') || item.license_plate, sub: item.license_plate })
-                }
-                onClear={() => setVehicle(null)}
-              />
+              <div className="flex flex-col gap-2 sm:col-span-2 xl:col-span-3">
+                <SearchSelectField
+                  label={vehicles.length ? 'Adicionar outro veículo' : 'Veículo'}
+                  placeholder="Buscar por placa, marca ou modelo"
+                  selectedLabel={null}
+                  onSearch={searchVehicles}
+                  getOptionLabel={(item: VehicleRecord) => [item.brand, item.model].filter(Boolean).join(' ') || item.license_plate}
+                  getOptionSubLabel={(item: VehicleRecord) => item.license_plate}
+                  onSelect={(item: VehicleRecord) =>
+                    setVehicles((current) =>
+                      current.some((entry) => entry.id === item.id)
+                        ? current
+                        : [...current, { id: item.id, label: [item.brand, item.model].filter(Boolean).join(' ') || item.license_plate, sub: item.license_plate }]
+                    )
+                  }
+                  onClear={() => undefined}
+                />
+                {vehicles.length > 0 && (
+                  <ol className="flex flex-col gap-1.5">
+                    {vehicles.map((item, index) => (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5"
+                      >
+                        <span className="min-w-0 truncate text-[13.5px] text-[var(--ink)]">
+                          <span className="mr-2 font-bold text-[var(--muted)]">Veículo {index + 1}</span>
+                          {item.label}
+                          {item.sub ? <span className="ml-2 text-[12.5px] text-[var(--muted)]">{item.sub}</span> : null}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setVehicles((current) => current.filter((entry) => entry.id !== item.id))}
+                          className="flex-none rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--red-100)] hover:text-[var(--red-500)]"
+                          aria-label={`Remover ${item.label}`}
+                          title="Remover veículo"
+                        >
+                          <TrashIcon className="h-4 w-4" />
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
               <SearchSelectField
                 label="Responsável"
                 placeholder="Buscar por nome"
