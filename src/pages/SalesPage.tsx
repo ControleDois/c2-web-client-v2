@@ -13,6 +13,7 @@ import { formatCurrency, formatDate, formatDateTime } from '../lib/format'
 import { Select } from '../components/form/Select'
 import { MonthFilterBar } from '../components/MonthFilterBar'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { CancellationsPanel } from '../components/FoodCancellationsReport'
 import { RowActionsMenu, type RowAction } from '../components/RowActionsMenu'
 import { CloseIcon, CoinIcon, EyeIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon } from '../components/icons'
 import type { AuthCompany, AuthSession } from '../lib/auth'
@@ -54,6 +55,10 @@ const STATUS_FILTERS = [
   { value: '0,1,2', label: 'Orçamentos' },
 ]
 
+// Pizzaria, lanchonete, hamburgueria e padaria: mesas e itens cancelados no PDV/garçom.
+const FOOD_SYSTEM_TYPES = [14, 15, 16, 17]
+const CANCELED_FILTER = 'canceled'
+
 export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesPageProps) {
   const token = session.token.token
   const [search, setSearch] = useState('')
@@ -71,9 +76,12 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
   const [cancelTarget, setCancelTarget] = useState<SaleRecord | null>(null)
   const [cancelling, setCancelling] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  const isFood = FOOD_SYSTEM_TYPES.includes(Number(company.system_type))
+  const showCanceled = isFood && status === CANCELED_FILTER
 
   useEffect(() => {
     let cancelled = false
+    if (status === CANCELED_FILTER) return
     setLoading(true)
     setError(null)
     const timeout = setTimeout(() => {
@@ -227,6 +235,7 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
                 {option.label}
               </option>
             ))}
+            {isFood && <option value={CANCELED_FILTER}>Canceladas (mesas e itens)</option>}
           </Select>
         </div>
         <label className="flex items-center gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">
@@ -258,6 +267,11 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
       {notice && <p className="rounded-xl bg-[var(--green-100)] px-4 py-3 text-[13px] font-semibold text-[var(--green-600)]">{notice}</p>}
       {error && <div className="rounded-2xl bg-[var(--red-100)] p-4 text-[13.5px] font-medium text-[var(--red-500)]">{error}</div>}
 
+      {showCanceled ? (
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+          <CancellationsPanel token={token} companyId={company.id} />
+        </div>
+      ) : (
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
         {loading ? (
           <div className="flex flex-col gap-2.5">
@@ -373,6 +387,7 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
           </div>
         )}
       </div>
+      )}
 
       {detail && (
         <div className="fixed inset-0 z-50 flex flex-col bg-[var(--surface)]">
