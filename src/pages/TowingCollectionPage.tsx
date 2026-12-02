@@ -9,6 +9,7 @@ import {
   COLLECTION_STATUS_COLLECTED,
   COLLECTION_STATUS_DELIVERED,
   type TowingSaleRecord,
+  type TowingVehicle,
 } from '../lib/towingSale'
 import { InspectionChecklist, useInspectionChecklist } from '../components/InspectionChecklist'
 import { createVehicleInspection } from '../lib/vehicleInspections'
@@ -41,10 +42,25 @@ function statusStyles(status: number) {
   }
 }
 
-function vehicleLabel(item: TowingSaleRecord) {
-  const vehicle = item.vehicle
+function describeVehicle(vehicle?: TowingVehicle | null) {
   if (!vehicle) return '—'
   return [vehicle.brand, vehicle.model, vehicle.license_plate].filter(Boolean).join(' · ') || '—'
+}
+
+function vehicleLabel(item: TowingSaleRecord) {
+  const extra = (item.vehicles?.length ?? 0) - 1
+  return extra > 0 ? `${describeVehicle(item.vehicle)} +${extra} ${extra === 1 ? 'veículo' : 'veículos'}` : describeVehicle(item.vehicle)
+}
+
+// Veículos da venda na ordem; venda antiga (sem a lista) = só o veículo da venda.
+function saleVehicles(item: TowingSaleRecord) {
+  const list = (item.vehicles ?? [])
+    .slice()
+    .sort((a, b) => a.position - b.position)
+    .filter((entry) => entry.vehicle)
+    .map((entry) => ({ vehicle: entry.vehicle as TowingVehicle, inspectionId: entry.vehicle_inspection_id ?? null }))
+  if (list.length) return list
+  return item.vehicle ? [{ vehicle: item.vehicle, inspectionId: item.vehicle_inspection_id ?? null }] : []
 }
 
 function addressLabel(item: TowingSaleRecord, prefix: 'origin' | 'destination') {
@@ -88,12 +104,15 @@ interface InspectionModalProps {
   session: AuthSession
   company: AuthCompany
   sale: TowingSaleRecord
+  // Veículo vistoriado (a venda pode ter vários); sem ele, o veículo da venda.
+  vehicle?: TowingVehicle | null
   detailedRequired: boolean
   onClose: () => void
   onCompleted: (inspectionId: string) => void
 }
 
-function InspectionCaptureModal({ session, company, sale, detailedRequired, onClose, onCompleted }: InspectionModalProps) {
+function InspectionCaptureModal({ session, company, sale, vehicle, detailedRequired, onClose, onCompleted }: InspectionModalProps) {
+  const inspectedVehicle = vehicle ?? sale.vehicle ?? null
   const myCompanyPerson = useMyCompanyPerson(session, company)
   const [slots, setSlots] = useState<PhotoSlot[]>(() => (detailedRequired ? buildInitialSlots() : []))
   const checklist = useInspectionChecklist(session.token.token, company.id)
@@ -371,7 +390,7 @@ function InspectionCaptureModal({ session, company, sale, detailedRequired, onCl
 
       const result = await createVehicleInspection(session.token.token, {
         company_id: company.id,
-        vehicle_id: sale.vehicle_id || sale.vehicle?.id || '',
+        vehicle_id: inspectedVehicle?.id || sale.vehicle_id || '',
         people_id: sale.people_id,
         user_id: myCompanyPerson?.id,
         towing_sale_id: sale.id,
@@ -397,7 +416,7 @@ function InspectionCaptureModal({ session, company, sale, detailedRequired, onCl
         <div>
           <h2 className="text-[15px] font-bold text-[var(--ink)]">Vistoria de retirada</h2>
           <p className="text-[12px] text-[var(--muted)]">
-            {vehicleLabel(sale)} · Venda #{sale.code}
+            {describeVehicle(inspectedVehicle)} · Venda #{sale.code}
           </p>
         </div>
         <button
@@ -685,6 +704,72 @@ function InspectionCaptureModal({ session, company, sale, detailedRequired, onCl
   )
 }
 
+interface VehicleInspectionsModalProps {
+  sale: TowingSaleRecord
+  inspected: Record<string, string>
+  busy: boolean
+  onInspect: (vehicle: TowingVehicle) => void
+  onClose: () => void
+}
+
+// Venda com vários veículos: uma vistoria (fotos + assinaturas do cliente e do motorista) por veículo.
+function VehicleInspectionsModal({ sale, inspected, busy, onInspect, onClose }: VehicleInspectionsModalProps) {
+  const vehicles = saleVehicles(sale)
+  const done = vehicles.filter((entry) => inspected[entry.vehicle.id]).length
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={onClose}>
+      <div
+        className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-[var(--surface)] shadow-[var(--card-shadow)] sm:rounded-2xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] p-5">
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-bold text-[var(--ink)]">Vistorias da venda #{sale.code}</h2>
+            <p className="text-[12.5px] text-[var(--muted)]">
+              {done} de {vehicles.length} veículos vistoriados. Faça a vistoria de cada um, com as assinaturas.
+            </p>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--page)]" aria-label="Fechar">
+            <CloseIcon className="h-5 w-5" />
+          </button>
+        </div>
+        <ul className="flex flex-col gap-2 overflow-y-auto p-4">
+          {vehicles.map((entry, index) => {
+            const isDone = Boolean(inspected[entry.vehicle.id])
+            return (
+              <li key={entry.vehicle.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[var(--border)] px-3.5 py-3">
+                <div className="min-w-0">
+                  <p className="text-[11.5px] font-bold text-[var(--muted)] uppercase">Veículo {index + 1}</p>
+                  <p className="truncate text-[13.5px] font-semibold text-[var(--ink)]">{describeVehicle(entry.vehicle)}</p>
+                </div>
+                {isDone ? (
+                  <span className="flex flex-none items-center gap-1.5 rounded-full bg-[var(--green-100)] px-3 py-1.5 text-[12px] font-bold text-[var(--green-600)]">
+                    <CheckCircleIcon className="h-4 w-4" />
+                    Vistoriado
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onInspect(entry.vehicle)}
+                    className="min-h-10 flex-none rounded-xl bg-[var(--blue-500)] px-4 text-[13px] font-bold text-white transition hover:bg-[var(--blue-700)] disabled:opacity-60"
+                  >
+                    Fazer vistoria
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+        <p className="border-t border-[var(--border)] px-5 py-3 text-[12px] text-[var(--muted)]">
+          Quando o último veículo for vistoriado, a busca é marcada como coletada.
+        </p>
+      </div>
+    </div>
+  )
+}
+
 export function TowingCollectionPage({ session, company }: TowingCollectionPageProps) {
   const myCompanyPerson = useMyCompanyPerson(session, company)
   const [search, setSearch] = useState('')
@@ -700,6 +785,9 @@ export function TowingCollectionPage({ session, company }: TowingCollectionPageP
   const [failureObservation, setFailureObservation] = useState('')
   const [deliverTarget, setDeliverTarget] = useState<TowingSaleRecord | null>(null)
   const [inspectionTarget, setInspectionTarget] = useState<TowingSaleRecord | null>(null)
+  // Venda com vários veículos: veículo em vistoria agora (null = lista de veículos) e as já feitas.
+  const [inspectionVehicle, setInspectionVehicle] = useState<TowingVehicle | null>(null)
+  const [inspectedVehicles, setInspectedVehicles] = useState<Record<string, string>>({})
   const [detailedInspectionRequired, setDetailedInspectionRequired] = useState(false)
 
   useEffect(() => {
@@ -783,10 +871,42 @@ export function TowingCollectionPage({ session, company }: TowingCollectionPageP
     setDeliverTarget(null)
   }
 
+  function startInspection(sale: TowingSaleRecord) {
+    const vehicles = saleVehicles(sale)
+    const done: Record<string, string> = {}
+    for (const entry of vehicles) if (entry.inspectionId) done[entry.vehicle.id] = entry.inspectionId
+    setInspectedVehicles(done)
+    setInspectionTarget(sale)
+    // Um veículo só: vai direto para a vistoria, como antes.
+    setInspectionVehicle(vehicles.length > 1 ? null : vehicles[0]?.vehicle ?? sale.vehicle ?? null)
+  }
+
+  function closeInspection() {
+    setInspectionTarget(null)
+    setInspectionVehicle(null)
+    setInspectedVehicles({})
+  }
+
   async function handleInspectionCompleted(inspectionId: string) {
     if (!inspectionTarget) return
-    await moveStatus(inspectionTarget, COLLECTION_STATUS_COLLECTED, 'Vistoria concluída na retirada do veículo.', inspectionId)
-    setInspectionTarget(null)
+    const vehicles = saleVehicles(inspectionTarget)
+    const done = { ...inspectedVehicles }
+    if (inspectionVehicle) done[inspectionVehicle.id] = inspectionId
+    setInspectedVehicles(done)
+
+    if (vehicles.length > 1 && vehicles.some((entry) => !done[entry.vehicle.id])) {
+      // Ainda falta veículo: volta para a lista.
+      setInspectionVehicle(null)
+      reload()
+      return
+    }
+    await moveStatus(
+      inspectionTarget,
+      COLLECTION_STATUS_COLLECTED,
+      vehicles.length > 1 ? `Vistorias dos ${vehicles.length} veículos concluídas na retirada.` : 'Vistoria concluída na retirada do veículo.',
+      inspectionId
+    )
+    closeInspection()
   }
 
   return (
@@ -881,7 +1001,7 @@ export function TowingCollectionPage({ session, company }: TowingCollectionPageP
                       <button
                         type="button"
                         disabled={saving}
-                        onClick={() => setInspectionTarget(item)}
+                        onClick={() => startInspection(item)}
                         className="min-h-11 flex-1 rounded-xl bg-[var(--green-100)] px-4 py-2 text-[13px] font-bold text-[var(--green-600)] transition hover:bg-green-200 disabled:opacity-60"
                       >
                         Retirar e fazer vistoria
@@ -989,13 +1109,25 @@ export function TowingCollectionPage({ session, company }: TowingCollectionPageP
         onCancel={() => setDeliverTarget(null)}
       />
 
-      {inspectionTarget && (
+      {inspectionTarget && !inspectionVehicle && (
+        <VehicleInspectionsModal
+          sale={inspectionTarget}
+          inspected={inspectedVehicles}
+          busy={savingId === inspectionTarget.id}
+          onInspect={(vehicle) => setInspectionVehicle(vehicle)}
+          onClose={closeInspection}
+        />
+      )}
+
+      {inspectionTarget && inspectionVehicle && (
         <InspectionCaptureModal
+          key={inspectionVehicle.id}
           session={session}
           company={company}
           sale={inspectionTarget}
+          vehicle={inspectionVehicle}
           detailedRequired={detailedInspectionRequired}
-          onClose={() => setInspectionTarget(null)}
+          onClose={() => (saleVehicles(inspectionTarget).length > 1 ? setInspectionVehicle(null) : closeInspection())}
           onCompleted={handleInspectionCompleted}
         />
       )}
