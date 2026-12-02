@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Grade sem colunas definidas (ex.: só "sm:grid-cols-2") vira 1 coluna que não estoura: sem isso, no
+   celular a coluna cresce até caber o texto mais longo (nomes, placas) e empurra a tela para os lados.
+   Fica na camada base: qualquer grid-cols-* da tela continua valendo por cima. */
+@layer base {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 :root {
   --blue-700: #0b5fa6;
   --blue-500: #1478c4;

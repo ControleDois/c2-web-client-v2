@@ -430,6 +430,7 @@ export function TowingBillingReportPage({ session, company }: TowingBillingRepor
                           <p className="mb-1.5 text-[10.5px] font-bold tracking-wide text-[var(--muted)] uppercase print:mb-1 print:text-[7.5px] print:text-black">
                             Gastos vinculados ({sale.expenses.length})
                           </p>
+                          <div className="overflow-x-auto">
                           <table className="w-full text-[12px] print:text-[8px]">
                             <thead>
                               <tr className="text-left text-[10px] font-semibold tracking-wide text-[var(--muted)] uppercase print:text-[7px] print:text-black/50">
@@ -462,6 +463,7 @@ export function TowingBillingReportPage({ session, company }: TowingBillingRepor
                               ))}
                             </tbody>
                           </table>
+                          </div>
                         </div>
                       </td>
                     </tr>

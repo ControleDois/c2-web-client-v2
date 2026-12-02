@@ -556,7 +556,7 @@ export function TowingSaleFormPage({ session, company, saleId, onBack, onSaved }
                 }
                 onClear={() => setCustomer(null)}
               />
-              <div className="flex flex-col gap-2 sm:col-span-2 xl:col-span-3">
+              <div className="flex min-w-0 flex-col gap-2 sm:col-span-2 xl:col-span-3">
                 <SearchSelectField
                   label={vehicles.length ? 'Adicionar outro veículo' : 'Veículo'}
                   placeholder="Buscar por placa, marca ou modelo"
@@ -578,7 +578,7 @@ export function TowingSaleFormPage({ session, company, saleId, onBack, onSaved }
                     {vehicles.map((item, index) => (
                       <li
                         key={item.id}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5"
+                        className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5"
                       >
                         <span className="min-w-0 truncate text-[13.5px] text-[var(--ink)]">
                           <span className="mr-2 font-bold text-[var(--muted)]">Veículo {index + 1}</span>

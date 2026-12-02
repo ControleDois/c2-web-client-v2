@@ -121,6 +121,7 @@ export function PurchaseRequestsPage({ session, company, onBack }: PurchaseReque
                   {expanded && (
                     <div className="border-t border-[var(--border)] px-4 py-3">
                       {req.items && req.items.length > 0 ? (
+                        <div className="overflow-x-auto">
                         <table className="w-full text-[12.5px]">
                           <thead>
                             <tr className="text-left text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
@@ -141,6 +142,7 @@ export function PurchaseRequestsPage({ session, company, onBack }: PurchaseReque
                             ))}
                           </tbody>
                         </table>
+                        </div>
                       ) : (
                         <p className="text-[12.5px] text-[var(--muted)]">Sem itens.</p>
                       )}

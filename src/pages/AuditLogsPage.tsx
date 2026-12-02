@@ -355,7 +355,7 @@ export function AuditLogsPage({ session, company }: AuditLogsPageProps) {
                                 <p className="mb-2 text-[11px] font-bold tracking-wide text-[var(--muted)] uppercase">
                                   Alterações realizadas
                                 </p>
-                                <div className="overflow-hidden rounded-xl border border-[var(--border)]">
+                                <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
                                   <table className="w-full border-collapse text-[12px]">
                                     <thead>
                                       <tr className="bg-[var(--surface)] text-left text-[10.5px] font-semibold tracking-wide text-[var(--muted)] uppercase">

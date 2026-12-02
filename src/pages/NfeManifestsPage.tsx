@@ -606,7 +606,7 @@ export function NfeManifestsPage({ session, company }: NfeManifestsPageProps) {
               <p className="mb-3 text-[12.5px] text-[var(--muted)]">
                 A nota de compra foi criada como rascunho — a entrada de estoque ainda não foi confirmada.
               </p>
-              <div className="overflow-hidden rounded-xl border border-[var(--border)]">
+              <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
                 <table className="w-full text-[12.5px]">
                   <thead>
                     <tr className="border-b border-[var(--border)] bg-[var(--page)] text-left text-[10.5px] font-bold uppercase tracking-wide text-[var(--muted)]">

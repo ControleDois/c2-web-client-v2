@@ -154,7 +154,7 @@ export function LoanSaleDetailModal({ session, saleId, onClose, onEdit }: LoanSa
                 </div>
               )}
 
-              <div className="mt-5 overflow-hidden rounded-xl border border-[var(--border)]">
+              <div className="mt-5 overflow-x-auto rounded-xl border border-[var(--border)]">
                 <table className="w-full border-collapse text-[12.5px]">
                   <thead className="bg-[var(--page)]">
                     <tr className="text-left text-[10.5px] font-semibold uppercase tracking-wide text-[var(--muted)]">
