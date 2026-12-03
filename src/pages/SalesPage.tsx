@@ -3,7 +3,9 @@ import {
   deleteSale,
   fetchSale,
   fetchSales,
+  fetchSalesSummary,
   SALE_STATUS_LABELS,
+  type SalesSummary,
   type SaleBillRef,
   type SaleRecord,
 } from '../lib/sales'
@@ -13,7 +15,7 @@ import { formatCurrency, formatDate, formatDateTime } from '../lib/format'
 import { Select } from '../components/form/Select'
 import { MonthFilterBar } from '../components/MonthFilterBar'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { CancellationsPanel } from '../components/FoodCancellationsReport'
+import { CancellationsPanel, fetchFoodCancellations } from '../components/FoodCancellationsReport'
 import { RowActionsMenu, type RowAction } from '../components/RowActionsMenu'
 import { CloseIcon, CoinIcon, EyeIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon } from '../components/icons'
 import type { AuthCompany, AuthSession } from '../lib/auth'
@@ -37,7 +39,8 @@ export function saleOrigin(sale: SaleRecord): string {
   return 'Painel'
 }
 
-function statusTone(status: number) {
+function statusTone(status: number, canceled?: boolean) {
+  if (canceled) return 'bg-[var(--red-500)] text-white'
   if (status === 3) return 'bg-[var(--green-100)] text-[var(--green-600)]'
   if (status === 2) return 'bg-[var(--red-100)] text-[var(--red-500)]'
   if (status === 4) return 'bg-[var(--indigo-100)] text-[var(--indigo-500)]'
@@ -53,6 +56,7 @@ const STATUS_FILTERS = [
   { value: '', label: 'Todas as situações' },
   { value: '3', label: 'Vendas' },
   { value: '0,1,2', label: 'Orçamentos' },
+  { value: 'canceled', label: 'Canceladas' },
 ]
 
 // Pizzaria, lanchonete, hamburgueria e padaria: mesas e itens cancelados no PDV/garçom.
@@ -77,11 +81,48 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
   const [cancelling, setCancelling] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const isFood = FOOD_SYSTEM_TYPES.includes(Number(company.system_type))
-  const showCanceled = isFood && status === CANCELED_FILTER
+  const showCanceled = status === CANCELED_FILTER
+  const [summary, setSummary] = useState<SalesSummary | null>(null)
+  // Nichos de comida: mesas e itens cancelados no PDV entram no painel de canceladas.
+  const [foodCanceled, setFoodCanceled] = useState<{ count: number; total: number } | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    if (status === CANCELED_FILTER) return
+    const timeout = setTimeout(() => {
+      fetchSalesSummary(token, company.id, {
+        search: search.trim() || undefined,
+        role: 1,
+        dateStart: dateStart || undefined,
+        dateEnd: dateEnd || undefined,
+      })
+        .then((res) => {
+          if (!cancelled) setSummary(res)
+        })
+        .catch(() => {
+          if (!cancelled) setSummary(null)
+        })
+      if (isFood) {
+        fetchFoodCancellations(token, company.id, dateStart || undefined, dateEnd || undefined)
+          .then((res) => {
+            if (!cancelled)
+              setFoodCanceled({
+                count: res.totals.items_count + res.totals.tables_count,
+                total: res.totals.items_total + res.totals.tables_total,
+              })
+          })
+          .catch(() => {
+            if (!cancelled) setFoodCanceled(null)
+          })
+      }
+    }, 250)
+    return () => {
+      cancelled = true
+      clearTimeout(timeout)
+    }
+  }, [token, company.id, search, dateStart, dateEnd, isFood, reloadKey])
+
+  useEffect(() => {
+    let cancelled = false
     setLoading(true)
     setError(null)
     const timeout = setTimeout(() => {
@@ -144,6 +185,9 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
   }
 
   function buildActions(sale: SaleRecord): RowAction[] {
+    if (sale.deleted_at) {
+      return [{ key: 'view', label: 'Ver detalhes', icon: <EyeIcon className="h-4 w-4" />, onClick: () => openDetail(sale) }]
+    }
     return [
       { key: 'view', label: 'Ver detalhes', icon: <EyeIcon className="h-4 w-4" />, onClick: () => openDetail(sale) },
       ...(canEdit(sale)
@@ -208,6 +252,53 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
         }}
       />
 
+      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--card-shadow)]">
+        <div className="grid grid-cols-2 divide-y divide-[var(--border)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          {[
+            { value: '3', label: 'Vendas', bucket: summary?.sales, bar: '--green-600', text: '--green-600' },
+            { value: '0,1,2', label: 'Orçamentos', bucket: summary?.budgets, bar: '--amber-500', text: '--amber-500' },
+            {
+              value: CANCELED_FILTER,
+              label: 'Canceladas',
+              bucket: summary
+                ? {
+                    count: summary.canceled.count + (foodCanceled?.count ?? 0),
+                    total: summary.canceled.total + (foodCanceled?.total ?? 0),
+                  }
+                : undefined,
+              bar: '--red-500',
+              text: '--red-500',
+            },
+            { value: '', label: 'Total', bucket: summary?.total, bar: '--ink', text: '--ink' },
+          ].map((card) => {
+            const active = status === card.value
+            const dimmed = status !== '' && !active
+            return (
+              <button
+                key={card.label}
+                type="button"
+                onClick={() => {
+                  setPage(1)
+                  setStatus(active ? '' : card.value)
+                }}
+                className={`relative py-2.5 text-center transition-all duration-300 hover:bg-[var(--page)] ${dimmed ? 'opacity-40' : ''}`}
+              >
+                <span
+                  className="absolute top-0 right-0 left-0 transition-all duration-300"
+                  style={{ height: active && card.value !== '' ? 4 : 0, backgroundColor: `var(${card.bar})` }}
+                />
+                <span className="block text-[11.5px] font-semibold text-[var(--muted)]">
+                  {card.label} ({card.bucket ? card.bucket.count : '…'})
+                </span>
+                <span className="mt-0.5 block text-[15.5px] font-bold tracking-tight" style={{ color: `var(${card.text})` }}>
+                  {card.bucket ? formatCurrency(card.bucket.total) : '—'}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
           <SearchIcon className="h-4 w-4 flex-none text-[var(--muted)]" />
@@ -235,7 +326,6 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
                 {option.label}
               </option>
             ))}
-            {isFood && <option value={CANCELED_FILTER}>Canceladas (mesas e itens)</option>}
           </Select>
         </div>
         <label className="flex items-center gap-2 text-[12px] font-semibold text-[var(--ink-soft)]">
@@ -267,11 +357,6 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
       {notice && <p className="rounded-xl bg-[var(--green-100)] px-4 py-3 text-[13px] font-semibold text-[var(--green-600)]">{notice}</p>}
       {error && <div className="rounded-2xl bg-[var(--red-100)] p-4 text-[13.5px] font-medium text-[var(--red-500)]">{error}</div>}
 
-      {showCanceled ? (
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-          <CancellationsPanel token={token} companyId={company.id} />
-        </div>
-      ) : (
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
         {loading ? (
           <div className="flex flex-col gap-2.5">
@@ -303,8 +388,8 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
                           {saleOrigin(sale)} · {formatDate(sale.date_sale)}
                         </p>
                       </div>
-                      <span className={`flex-none rounded-full px-2.5 py-1 text-[10.5px] font-bold ${statusTone(sale.status)}`}>
-                        {SALE_STATUS_LABELS[sale.status] ?? '—'}
+                      <span className={`flex-none rounded-full px-2.5 py-1 text-[10.5px] font-bold ${statusTone(sale.status, Boolean(sale.deleted_at))}`}>
+                        {sale.deleted_at ? 'Cancelada' : SALE_STATUS_LABELS[sale.status] ?? '—'}
                       </span>
                     </div>
                   </button>
@@ -345,8 +430,8 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
                         {formatCurrency(Number(sale.net_total ?? 0))}
                       </td>
                       <td className="py-2.5 pl-4">
-                        <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${statusTone(sale.status)}`}>
-                          {SALE_STATUS_LABELS[sale.status] ?? '—'}
+                        <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${statusTone(sale.status, Boolean(sale.deleted_at))}`}>
+                          {sale.deleted_at ? 'Cancelada' : SALE_STATUS_LABELS[sale.status] ?? '—'}
                         </span>
                       </td>
                       <td className="py-2.5 pr-3 text-right" onClick={(event) => event.stopPropagation()}>
@@ -387,6 +472,11 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
           </div>
         )}
       </div>
+
+      {showCanceled && isFood && (
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+          <CancellationsPanel token={token} companyId={company.id} start={dateStart || undefined} end={dateEnd || undefined} />
+        </div>
       )}
 
       {detail && (
@@ -441,8 +531,8 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
               </div>
               <div>
                 <p className="text-[11px] font-semibold tracking-wide text-[var(--muted)] uppercase">Situação</p>
-                <span className={`mt-1 inline-block rounded-full px-2.5 py-1 text-[11px] font-bold ${statusTone(detail.status)}`}>
-                  {SALE_STATUS_LABELS[detail.status] ?? '—'}
+                <span className={`mt-1 inline-block rounded-full px-2.5 py-1 text-[11px] font-bold ${statusTone(detail.status, Boolean(detail.deleted_at))}`}>
+                  {detail.deleted_at ? 'Cancelada' : SALE_STATUS_LABELS[detail.status] ?? '—'}
                 </span>
               </div>
             </div>

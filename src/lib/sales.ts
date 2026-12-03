@@ -130,6 +130,8 @@ export interface VehicleSaleContractRecord {
 
 export interface SaleRecord {
   id: string
+  // Preenchido quando a venda foi cancelada.
+  deleted_at?: string | null
   code?: number
   internal_code?: number | null
   status: number
@@ -329,6 +331,37 @@ export const VEHICLE_RENTAL_STATUS_LABELS: Record<number, string> = {
 export const VEHICLE_SALE_STATUS_LABELS: Record<number, string> = {
   0: 'Pendente',
   1: 'Entregue',
+}
+
+export interface SalesSummaryBucket {
+  count: number
+  total: number
+}
+
+export interface SalesSummary {
+  sales: SalesSummaryBucket
+  budgets: SalesSummaryBucket
+  canceled: SalesSummaryBucket
+  total: SalesSummaryBucket
+}
+
+// Totais dos painéis da lista de vendas (mesmos filtros da lista, sem a situação).
+export function fetchSalesSummary(
+  token: string,
+  companyId: string,
+  options: { search?: string; role?: number; dateStart?: string; dateEnd?: string } = {}
+) {
+  return apiGet<SalesSummary>(
+    '/sale-summary',
+    {
+      companyId,
+      search: options.search,
+      role: options.role !== undefined ? String(options.role) : undefined,
+      dateStart: options.dateStart,
+      dateEnd: options.dateEnd,
+    },
+    token
+  )
 }
 
 export function fetchSales(
