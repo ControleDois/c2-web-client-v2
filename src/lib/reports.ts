@@ -43,6 +43,7 @@ export interface TowingRevenueReport {
     total_expenses: number
     net_revenue: number
     sales_count: number
+    vehicles_count?: number
     expenses_count: number
   }
   sales: TowingRevenueSale[]

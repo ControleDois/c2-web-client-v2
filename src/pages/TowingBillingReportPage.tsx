@@ -253,12 +253,13 @@ export function TowingBillingReportPage({ session, company }: TowingBillingRepor
         <div className="rounded-2xl bg-[var(--red-100)] p-4 text-[13.5px] font-medium text-[var(--red-500)]">{error}</div>
       )}
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 print:hidden xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 print:hidden xl:grid-cols-7">
         {[
           { label: 'Faturamento bruto', value: formatCurrency(summary?.gross_revenue ?? 0), icon: CoinIcon },
           { label: 'Gastos vinculados', value: formatCurrency(summary?.total_expenses ?? 0), icon: TruckIcon },
           { label: 'Faturamento líquido', value: formatCurrency(summary?.net_revenue ?? 0), icon: TrendUpIcon },
           { label: 'Guinchos no período', value: String(salesCount), icon: RouteIcon },
+          { label: 'Veículos transportados', value: String(summary?.vehicles_count ?? salesCount), icon: TruckIcon },
           { label: 'Ticket médio', value: formatCurrency(averageTicket), icon: CoinIcon },
           { label: 'Taxa de entrega', value: formatPercent(deliveryRate), icon: TrendUpIcon },
         ].map((tile) => (
@@ -272,12 +273,13 @@ export function TowingBillingReportPage({ session, company }: TowingBillingRepor
         ))}
       </div>
 
-      <div className="hidden print:grid print:grid-cols-3 print:divide-x print:divide-y print:divide-black/15 print:border print:border-black/25">
+      <div className="hidden print:grid print:grid-cols-4 print:divide-x print:divide-y print:divide-black/15 print:border print:border-black/25">
         {[
           { label: 'Faturamento bruto', value: formatCurrency(summary?.gross_revenue ?? 0) },
           { label: 'Gastos vinculados', value: formatCurrency(summary?.total_expenses ?? 0) },
           { label: 'Faturamento líquido', value: formatCurrency(summary?.net_revenue ?? 0) },
           { label: 'Guinchos no período', value: String(salesCount) },
+          { label: 'Veículos transportados', value: String(summary?.vehicles_count ?? salesCount) },
           { label: 'Ticket médio', value: formatCurrency(averageTicket) },
           { label: 'Taxa de entrega', value: formatPercent(deliveryRate) },
         ].map((tile) => (
@@ -411,7 +413,14 @@ export function TowingBillingReportPage({ session, company }: TowingBillingRepor
                       {formatDate(sale.created_at)}
                     </td>
                     <td className="px-2 py-3 align-top print:border-r print:border-black/10 print:px-1.5 print:py-1">
-                      <p className="font-semibold text-[var(--ink)] print:text-black">{saleCustomerName(sale)}</p>
+                      <p className="font-semibold text-[var(--ink)] print:text-black">
+                        {saleCustomerName(sale)}
+                        {saleVehicleList(sale).length > 1 && (
+                          <span className="ml-1.5 rounded-full bg-[var(--blue-100)] px-1.5 py-0.5 text-[10.5px] font-bold text-[var(--blue-700)] print:bg-transparent print:text-black">
+                            {saleVehicleList(sale).length} veículos
+                          </span>
+                        )}
+                      </p>
                       {(saleVehicleList(sale).length ? saleVehicleList(sale) : ['Veículo não informado']).map((label, index) => (
                         <p key={index} className="mt-0.5 text-[12px] text-[var(--muted)] print:text-[8px] print:text-black/60">
                           {label}
