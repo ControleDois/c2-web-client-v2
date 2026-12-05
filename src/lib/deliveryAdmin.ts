@@ -36,6 +36,8 @@ export interface DeliveryNeighborhoodRecord {
   delivery_fee: number | string
   estimated_minutes: number | null
   is_active: boolean
+  // valor pago ao entregador parceiro (app do entregador) neste bairro
+  courier_fee?: number | string | null
 }
 
 interface Paginated<T> {
@@ -68,7 +70,14 @@ export function fetchDeliveryNeighborhoods(token: string, companyId: string) {
 export function saveDeliveryNeighborhood(
   token: string,
   companyId: string,
-  payload: { id?: string; name: string; delivery_fee: number; estimated_minutes: number | null; is_active: boolean }
+  payload: {
+    id?: string
+    name: string
+    delivery_fee: number
+    estimated_minutes: number | null
+    is_active: boolean
+    courier_fee?: number | null
+  }
 ) {
   const { id, ...body } = payload
   return id

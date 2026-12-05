@@ -23,10 +23,11 @@ interface FormState {
   name: string
   fee: string
   minutes: string
+  courierFee: string
   is_active: boolean
 }
 
-const EMPTY_FORM: FormState = { name: '', fee: '', minutes: '', is_active: true }
+const EMPTY_FORM: FormState = { name: '', fee: '', minutes: '', courierFee: '', is_active: true }
 
 function parseFee(text: string): number {
   const normalized = text.trim().replace(/[^\d,.-]/g, '')
@@ -75,6 +76,8 @@ export function DeliveryNeighborhoodsPage({ session, company }: DeliveryNeighbor
       name: item.name,
       fee: String(Number(item.delivery_fee)).replace('.', ','),
       minutes: item.estimated_minutes ? String(item.estimated_minutes) : '',
+      courierFee:
+        item.courier_fee === null || item.courier_fee === undefined ? '' : String(Number(item.courier_fee)).replace('.', ','),
       is_active: item.is_active,
     })
   }
@@ -99,6 +102,7 @@ export function DeliveryNeighborhoodsPage({ session, company }: DeliveryNeighbor
         delivery_fee: fee,
         estimated_minutes: form.minutes.trim() ? Number(form.minutes) : null,
         is_active: form.is_active,
+        courier_fee: form.courierFee.trim() ? parseFee(form.courierFee) : null,
       })
       setForm(null)
       await load()
@@ -203,6 +207,9 @@ export function DeliveryNeighborhoodsPage({ session, company }: DeliveryNeighbor
                       <CoinIcon className="h-3.5 w-3.5" />
                       {Number(item.delivery_fee) > 0 ? formatCurrency(Number(item.delivery_fee)) : 'Entrega grátis'}
                     </span>
+                    {item.courier_fee !== null && item.courier_fee !== undefined && (
+                      <span className="flex items-center gap-1">Entregador: {formatCurrency(Number(item.courier_fee))}</span>
+                    )}
                     {item.estimated_minutes && (
                       <span className="flex items-center gap-1">
                         <ClockIcon className="h-3.5 w-3.5" />
@@ -278,6 +285,13 @@ export function DeliveryNeighborhoodsPage({ session, company }: DeliveryNeighbor
                   onChange={(event) => setForm({ ...form, minutes: event.target.value.replace(/\D/g, '') })}
                   placeholder="Opcional"
                   inputMode="numeric"
+                />
+                <MoneyField
+                  label="Valor do entregador parceiro (R$)"
+                  icon={<CoinIcon className="h-4 w-4" />}
+                  value={form.courierFee}
+                  onChange={(event) => setForm({ ...form, courierFee: event.target.value })}
+                  placeholder="Usa o padrão"
                 />
               </div>
               <label className="flex items-center gap-2.5 text-[13px] text-[var(--ink)]">
