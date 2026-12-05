@@ -218,6 +218,18 @@ export function LojaOnlineSection({ value, onChange, session, company }: LojaOnl
             />
             <span className="text-[13px] font-semibold text-[var(--ink)]">Aceitando pedidos</span>
           </label>
+          <label
+            className="flex items-center gap-2"
+            title="Desligado: o cliente entra no cardápio só com o telefone, sem código. Quem digitar o número de um cliente entra como ele e vê os endereços e pedidos dele."
+          >
+            <input
+              type="checkbox"
+              checked={shop.require_phone_code ?? true}
+              onChange={(event) => patchShop({ require_phone_code: event.target.checked })}
+              className="h-4 w-4 accent-[var(--blue-500)]"
+            />
+            <span className="text-[13px] font-semibold text-[var(--ink)]">Pedir código do WhatsApp para entrar</span>
+          </label>
         </div>
       </div>
 

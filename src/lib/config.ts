@@ -30,6 +30,7 @@ export interface ShopRecord {
   color_default?: string | null
   is_active?: boolean
   accepting_orders?: boolean
+  require_phone_code?: boolean
   delivery_fee?: number | string | null
   minimum_order_value?: number | string | null
   delivery_radius_km?: number | string | null
@@ -41,6 +42,7 @@ export interface ShopRecord {
   colorDefault?: string | null
   isActive?: boolean
   acceptingOrders?: boolean
+  requirePhoneCode?: boolean
   deliveryFee?: number | string | null
   minimumOrderValue?: number | string | null
   deliveryRadiusKm?: number | string | null
@@ -377,6 +379,8 @@ export interface ShopPayload {
   color_default?: string
   is_active?: boolean
   accepting_orders?: boolean
+  // cardápio pede o código do WhatsApp para o cliente entrar
+  require_phone_code?: boolean
   delivery_fee?: number
   minimum_order_value?: number
   delivery_radius_km?: number
@@ -399,6 +403,7 @@ export function shopPayloadFromRecord(shop: ShopRecord): ShopPayload {
     color_default: shop.color_default ?? shop.colorDefault ?? undefined,
     is_active: shop.is_active ?? shop.isActive ?? false,
     accepting_orders: shop.accepting_orders ?? shop.acceptingOrders ?? true,
+    require_phone_code: shop.require_phone_code ?? shop.requirePhoneCode ?? true,
     delivery_fee: numberOrUndefined(shop.delivery_fee ?? shop.deliveryFee),
     minimum_order_value: numberOrUndefined(shop.minimum_order_value ?? shop.minimumOrderValue),
     delivery_radius_km: numberOrUndefined(shop.delivery_radius_km ?? shop.deliveryRadiusKm),
@@ -711,6 +716,9 @@ function buildConfigForm(payload: ConfigPayload): FormData {
     if (shop.is_active !== undefined) form.append('shop[is_active]', shop.is_active ? 'true' : 'false')
     if (shop.accepting_orders !== undefined) {
       form.append('shop[accepting_orders]', shop.accepting_orders ? 'true' : 'false')
+    }
+    if (shop.require_phone_code !== undefined) {
+      form.append('shop[require_phone_code]', shop.require_phone_code ? 'true' : 'false')
     }
     appendScalar(form, 'shop[delivery_fee]', shop.delivery_fee)
     appendScalar(form, 'shop[minimum_order_value]', shop.minimum_order_value)
