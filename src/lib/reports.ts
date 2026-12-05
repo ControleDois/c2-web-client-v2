@@ -31,6 +31,7 @@ export interface TowingRevenueSale {
   net_revenue: number
   people?: { id: string | null; name: string | null; social_name?: string | null } | null
   vehicle?: { id: string | null; brand: string | null; model: string | null; license_plate: string | null } | null
+  vehicles?: { id: string | null; brand: string | null; model: string | null; license_plate: string | null }[]
   user?: { id: string | null; name: string | null } | null
 }
 

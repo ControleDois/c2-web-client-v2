@@ -58,10 +58,14 @@ function saleCustomerName(sale: TowingRevenueReport['sales'][number]) {
   return sale.people?.name || sale.people?.social_name || 'Cliente não informado'
 }
 
-function saleVehicleLabel(sale: TowingRevenueReport['sales'][number]) {
-  const vehicle = sale.vehicle
-  const name = [vehicle?.brand, vehicle?.model].filter(Boolean).join(' ')
-  return name || 'Veículo não informado'
+function saleVehicleList(sale: TowingRevenueReport['sales'][number]) {
+  const list = sale.vehicles?.length ? sale.vehicles : sale.vehicle ? [sale.vehicle] : []
+  return list
+    .map((vehicle) => {
+      const name = [vehicle.brand, vehicle.model].filter(Boolean).join(' ')
+      return [vehicle.license_plate, name].filter(Boolean).join(' · ')
+    })
+    .filter(Boolean)
 }
 
 function saleRoute(sale: TowingRevenueReport['sales'][number]) {
@@ -327,7 +331,15 @@ export function TowingBillingReportPage({ session, company }: TowingBillingRepor
                     <p className="mt-0.5 text-[12px] text-[var(--muted)]">
                       #{sale.code} · {formatDate(sale.created_at)}
                     </p>
-                    <p className="text-[12px] text-[var(--ink-soft)]">{saleVehicleLabel(sale)}</p>
+                    {saleVehicleList(sale).length ? (
+                      saleVehicleList(sale).map((label, index) => (
+                        <p key={index} className="text-[12px] text-[var(--ink-soft)]">
+                          {label}
+                        </p>
+                      ))
+                    ) : (
+                      <p className="text-[12px] text-[var(--ink-soft)]">Veículo não informado</p>
+                    )}
                   </div>
                   <span className="flex-none rounded-full bg-[var(--blue-100)] px-2 py-0.5 text-[10px] font-bold text-[var(--blue-700)]">
                     {TOWING_SALE_STATUS_LABELS[sale.status] ?? sale.status}
@@ -400,9 +412,11 @@ export function TowingBillingReportPage({ session, company }: TowingBillingRepor
                     </td>
                     <td className="px-2 py-3 align-top print:border-r print:border-black/10 print:px-1.5 print:py-1">
                       <p className="font-semibold text-[var(--ink)] print:text-black">{saleCustomerName(sale)}</p>
-                      <p className="mt-0.5 text-[12px] text-[var(--muted)] print:text-[8px] print:text-black/60">
-                        {saleVehicleLabel(sale)}
-                      </p>
+                      {(saleVehicleList(sale).length ? saleVehicleList(sale) : ['Veículo não informado']).map((label, index) => (
+                        <p key={index} className="mt-0.5 text-[12px] text-[var(--muted)] print:text-[8px] print:text-black/60">
+                          {label}
+                        </p>
+                      ))}
                     </td>
                     <td className="px-2 py-3 align-top text-[var(--ink-soft)] print:hidden">{saleRoute(sale)}</td>
                     <td className="px-2 py-3 align-top whitespace-nowrap text-[var(--ink-soft)] print:border-r print:border-black/10 print:px-1.5 print:py-1 print:text-black">

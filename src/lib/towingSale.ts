@@ -262,3 +262,19 @@ export function fetchTowingSendTimeline(token: string, id: string) {
 export function fetchTowingSignatureEvidence(token: string, id: string) {
   return apiGet<{ signature: SignatureEvidence | null }>(`/towing-sale/signature-evidence/${id}`, {}, token)
 }
+
+// Todos os veículos da venda, na ordem (vendas antigas só têm o vehicle).
+export function towingSaleVehicles(sale: Pick<TowingSaleRecord, 'vehicle' | 'vehicles'>): TowingVehicle[] {
+  const list = (sale.vehicles ?? [])
+    .slice()
+    .sort((a, b) => a.position - b.position)
+    .map((item) => item.vehicle)
+    .filter((vehicle): vehicle is TowingVehicle => Boolean(vehicle))
+  if (list.length) return list
+  return sale.vehicle ? [sale.vehicle] : []
+}
+
+export function towingVehicleText(vehicle: TowingVehicle): string {
+  const name = [vehicle.brand, vehicle.model].filter(Boolean).join(' ') || '—'
+  return vehicle.license_plate ? `${vehicle.license_plate} · ${name}` : name
+}

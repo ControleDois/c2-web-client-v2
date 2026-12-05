@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { fetchTowingSales, fetchTowingDriverQueue, type TowingSaleRecord } from '../lib/towingSale'
+import { fetchTowingSales, fetchTowingDriverQueue, towingSaleVehicles, towingVehicleText, type TowingSaleRecord } from '../lib/towingSale'
 import {
   buildTowingDashboard,
   getSaleValue,
@@ -75,8 +75,8 @@ function saleStatusTone(status: number): string {
 }
 
 function vehicleLabel(sale: TowingSaleRecord): string {
-  const parts = [sale.vehicle?.brand, sale.vehicle?.model].filter(Boolean)
-  return parts.length ? parts.join(' ') : '—'
+  const list = towingSaleVehicles(sale)
+  return list.length ? list.map(towingVehicleText).join(' | ') : '—'
 }
 
 function StatusBarList({ items }: { items: StatusBreakdownItem[] }) {
@@ -373,8 +373,13 @@ export function DashboardPage({ session, company }: DashboardPageProps) {
                         <td className="py-2.5 font-mono text-[var(--ink-soft)]">#{sale.code}</td>
                         <td className="py-2.5 font-medium text-[var(--ink)]">{sale.people?.name ?? '—'}</td>
                         <td className="py-2.5 text-[var(--ink-soft)]">
-                          {vehicleLabel(sale)}
-                          {sale.vehicle?.license_plate ? ` · ${sale.vehicle.license_plate}` : ''}
+                          {towingSaleVehicles(sale).length
+                            ? towingSaleVehicles(sale).map((vehicle, index) => (
+                                <span key={vehicle.id + index} className="block">
+                                  {towingVehicleText(vehicle)}
+                                </span>
+                              ))
+                            : '—'}
                         </td>
                         <td className="py-2.5">
                           <span

@@ -8,6 +8,8 @@ import {
   TOWING_SALE_SIGNED_STATUS,
   TOWING_SALE_CANCELED_STATUS,
   TOWING_SALE_COMPLETED_STATUS,
+  towingSaleVehicles,
+  towingVehicleText,
   type TowingSaleRecord,
 } from '../lib/towingSale'
 import { SALE_STATUS_LABELS, COLLECTION_STATUS_LABELS, getSaleValue } from '../lib/towingDashboard'
@@ -139,15 +141,29 @@ function collectionStatusBadgeClass(value: number): string {
 }
 
 function vehicleLabel(sale: TowingSaleRecord): string {
-  const parts = [sale.vehicle?.brand, sale.vehicle?.model].filter(Boolean)
-  const label = parts.length ? parts.join(' ') : '—'
-  const extra = (sale.vehicles?.length ?? 0) - 1
-  return extra > 0 ? `${label} +${extra} ${extra === 1 ? 'veículo' : 'veículos'}` : label
+  const list = towingSaleVehicles(sale)
+  return list.length ? list.map(towingVehicleText).join(' | ') : '—'
 }
 
-function vehicleSummary(sale: TowingSaleRecord): string {
-  const label = vehicleLabel(sale)
-  return sale.vehicle?.license_plate ? `${sale.vehicle.license_plate} · ${label}` : label
+function SaleVehicles({ sale }: { sale: TowingSaleRecord }) {
+  const list = towingSaleVehicles(sale)
+  if (!list.length) {
+    return (
+      <p className="mt-1 flex items-center gap-1 text-[12px] text-[var(--muted)]">
+        <TruckIcon className="h-3.5 w-3.5 flex-none" />—
+      </p>
+    )
+  }
+  return (
+    <div className="mt-1 flex flex-col gap-0.5">
+      {list.map((vehicle, index) => (
+        <p key={vehicle.id + index} className="flex items-center gap-1 text-[12px] text-[var(--ink-soft)]" title={towingVehicleText(vehicle)}>
+          <TruckIcon className="h-3.5 w-3.5 flex-none text-[var(--muted)]" />
+          <span className="min-w-0 truncate">{towingVehicleText(vehicle)}</span>
+        </p>
+      ))}
+    </div>
+  )
 }
 
 function formatAddress(address?: string, number?: string, city?: string, state?: string): string {
@@ -665,10 +681,7 @@ export function TowingSalesPage({ session, company, onCreate, onEdit }: TowingSa
                           </span>
                         </div>
 
-                        <p className="mt-1.5 flex items-center gap-1.5 truncate text-[12px] text-[var(--ink-soft)]">
-                          <TruckIcon className="h-3.5 w-3.5 flex-none text-[var(--muted)]" />
-                          <span className="min-w-0 truncate">{vehicleSummary(sale)}</span>
-                        </p>
+                        <SaleVehicles sale={sale} />
 
                         <div className="mt-1.5 flex items-start gap-1.5 text-[12px] text-[var(--ink-soft)]">
                           <span className="mt-1 h-1.5 w-1.5 flex-none rounded-full bg-[var(--green-600)]" />
@@ -769,13 +782,7 @@ export function TowingSalesPage({ session, company, onCreate, onEdit }: TowingSa
                                   ? formatDocument(sale.people.document)
                                   : '—'}
                             </p>
-                            <p
-                              className="mt-1 flex items-center gap-1 truncate text-[12px] text-[var(--ink-soft)]"
-                              title={vehicleLabel(sale)}
-                            >
-                              <TruckIcon className="h-3.5 w-3.5 flex-none text-[var(--muted)]" />
-                              <span className="min-w-0 truncate">{vehicleSummary(sale)}</span>
-                            </p>
+                            <SaleVehicles sale={sale} />
                           </div>
                         </div>
                       </td>
