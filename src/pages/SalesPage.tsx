@@ -67,6 +67,7 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
   const token = session.token.token
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
+  const [formPayment, setFormPayment] = useState<number | null>(null)
   const [dateStart, setDateStart] = useState('')
   const [dateEnd, setDateEnd] = useState('')
   const [page, setPage] = useState(1)
@@ -132,6 +133,7 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
         role: 1,
         dateStart: dateStart || undefined,
         dateEnd: dateEnd || undefined,
+        formPayment: formPayment ?? undefined,
         withBills: true,
         page,
         limit: PAGE_SIZE,
@@ -152,7 +154,7 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
       cancelled = true
       clearTimeout(timeout)
     }
-  }, [token, company.id, search, status, dateStart, dateEnd, page, reloadKey])
+  }, [token, company.id, search, status, dateStart, dateEnd, formPayment, page, reloadKey])
 
   function openDetail(sale: SaleRecord) {
     setDetail(sale)
@@ -253,10 +255,13 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
       />
 
       <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--card-shadow)]">
-        <div className="grid grid-cols-2 divide-y divide-[var(--border)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <div
+          className={`grid grid-cols-2 divide-y divide-[var(--border)] sm:divide-x sm:divide-y-0 ${isFood ? 'sm:grid-cols-3' : 'sm:grid-cols-4'}`}
+        >
           {[
             { value: '3', label: 'Vendas', bucket: summary?.sales, bar: '--green-600', text: '--green-600' },
-            { value: '0,1,2', label: 'Orçamentos', bucket: summary?.budgets, bar: '--amber-500', text: '--amber-500' },
+            // lanchonete/pizzaria/etc. não trabalham com orçamento
+            ...(isFood ? [] : [{ value: '0,1,2', label: 'Orçamentos', bucket: summary?.budgets, bar: '--amber-500', text: '--amber-500' }]),
             {
               value: CANCELED_FILTER,
               label: 'Canceladas',
@@ -297,6 +302,33 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
             )
           })}
         </div>
+        {!!summary?.payments?.length && !showCanceled && (
+          <div className="flex flex-wrap gap-2 border-t border-[var(--border)] px-3 py-2.5">
+            {summary.payments.map((payment) => {
+              const active = formPayment === payment.form_payment
+              return (
+                <button
+                  key={payment.form_payment}
+                  type="button"
+                  onClick={() => {
+                    setPage(1)
+                    setFormPayment(active ? null : payment.form_payment)
+                  }}
+                  title={active ? 'Mostrar todas as formas de pagamento' : `Mostrar só vendas em ${payment.label}`}
+                  className={`rounded-full border px-3 py-1 text-[12px] font-semibold transition ${
+                    active
+                      ? 'border-[var(--blue-500)] bg-[var(--blue-100)] text-[var(--blue-500)]'
+                      : formPayment !== null
+                        ? 'border-[var(--border)] text-[var(--muted)] opacity-60 hover:opacity-100'
+                        : 'border-[var(--border)] text-[var(--ink-soft)] hover:bg-[var(--page)]'
+                  }`}
+                >
+                  {payment.label} ({payment.count}) · <span className="font-bold text-[var(--ink)]">{formatCurrency(payment.total)}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -321,7 +353,7 @@ export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesP
               setStatus(value)
             }}
           >
-            {STATUS_FILTERS.map((option) => (
+            {STATUS_FILTERS.filter((option) => !(isFood && option.value === '0,1,2')).map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>

@@ -343,6 +343,8 @@ export interface SalesSummary {
   budgets: SalesSummaryBucket
   canceled: SalesSummaryBucket
   total: SalesSummaryBucket
+  // vendas (não canceladas) por forma de pagamento
+  payments?: { form_payment: number; label: string; count: number; total: number }[]
 }
 
 // Totais dos painéis da lista de vendas (mesmos filtros da lista, sem a situação).
@@ -379,6 +381,8 @@ export function fetchSales(
     role?: number
     dateStart?: string
     dateEnd?: string
+    // forma de pagamento (form_payment das parcelas)
+    formPayment?: number
     // 'rental' pula os preloads de venda de veículo/expedição/NFe no
     // backend (não usados nas telas de Locação) - deixa a listagem bem
     // mais rápida em empresas com muitas vendas. Só usar em telas que
@@ -401,6 +405,7 @@ export function fetchSales(
       role: options.role !== undefined ? String(options.role) : undefined,
       dateStart: options.dateStart,
       dateEnd: options.dateEnd,
+      formPayment: options.formPayment !== undefined ? String(options.formPayment) : undefined,
     },
     token
   )
