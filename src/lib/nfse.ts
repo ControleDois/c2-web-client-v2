@@ -59,7 +59,7 @@ export function fetchNfses(
   companyId: string,
   options: {
     search?: string
-    status?: number
+    status?: number | string
     peopleId?: string
     dateStart?: string
     dateEnd?: string
@@ -82,6 +82,37 @@ export function fetchNfses(
       limit: options.limit ? String(options.limit) : '20',
       orderBy: options.orderBy,
       sortedBy: options.sortedBy,
+    },
+    token
+  )
+}
+
+export interface NfseSummaryBucket {
+  count: number
+  total: number
+}
+
+export interface NfseSummary {
+  authorized: NfseSummaryBucket
+  pending: NfseSummaryBucket
+  error: NfseSummaryBucket
+  cancelled: NfseSummaryBucket
+  total: NfseSummaryBucket
+}
+
+export function fetchNfsesSummary(
+  token: string,
+  companyId: string,
+  options: { search?: string; dateStart?: string; dateEnd?: string; peopleId?: string } = {}
+) {
+  return apiGet<NfseSummary>(
+    '/nfse/summary',
+    {
+      companyId,
+      search: options.search,
+      dateStart: options.dateStart,
+      dateEnd: options.dateEnd,
+      peopleId: options.peopleId,
     },
     token
   )

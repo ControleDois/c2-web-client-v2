@@ -33,7 +33,10 @@ import {
   CopyIcon,
   EyeIcon,
   DownloadIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
 } from '../components/icons'
+import { NfsesSummaryCards, NFSES_SUMMARY_STATUS, type NfsesSummaryFilter } from '../components/NfsesSummaryCards'
 import { DocumentViewerModal } from '../components/DocumentViewerModal'
 import { NfeXmlViewerModal } from '../components/NfeXmlViewerModal'
 import { Select } from '../components/form/Select'
@@ -48,6 +51,42 @@ interface NfsesPageProps {
   onEdit: (nfse: NfseRecord) => void
 }
 
+type PeriodKey = 'all' | 'today' | '7d' | 'month'
+
+const PERIOD_OPTIONS: { key: PeriodKey; label: string }[] = [
+  { key: 'all', label: 'Tudo' },
+  { key: 'today', label: 'Hoje' },
+  { key: '7d', label: '7 dias' },
+  { key: 'month', label: 'Este mês' },
+]
+
+const MONTH_LABELS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+
+// AAAA-MM-DD no horário local (o toISOString puxaria para o dia seguinte à noite).
+function toLocalISODate(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+function monthRange(year: number, month: number): { start: string; end: string } {
+  return { start: toLocalISODate(new Date(year, month, 1)), end: toLocalISODate(new Date(year, month + 1, 0)) }
+}
+
+function getPeriodRange(key: PeriodKey): { start?: string; end?: string } {
+  const now = new Date()
+  if (key === 'today') {
+    const today = toLocalISODate(now)
+    return { start: today, end: today }
+  }
+  if (key === '7d') {
+    const start = new Date(now)
+    start.setDate(start.getDate() - 6)
+    return { start: toLocalISODate(start), end: toLocalISODate(now) }
+  }
+  if (key === 'month') return monthRange(now.getFullYear(), now.getMonth())
+  return {}
+}
+
 function statusTone(status: number): string {
   if (status === 2) return 'bg-[var(--green-100)] text-[var(--green-600)]'
   if (status === 3) return 'bg-[var(--red-100)] text-[var(--red-500)]'
@@ -60,6 +99,12 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
   const token = session.token.token
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
+  const [period, setPeriod] = useState<PeriodKey>('month')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const [monthsYear, setMonthsYear] = useState(() => new Date().getFullYear())
+  const [summaryFilter, setSummaryFilter] = useState<NfsesSummaryFilter | null>(null)
+  const [summaryRefreshKey, setSummaryRefreshKey] = useState(0)
   const [page, setPage] = useState(1)
   const [items, setItems] = useState<NfseRecord[]>([])
   const [meta, setMeta] = useState({ total: 0, lastPage: 1 })
@@ -83,12 +128,35 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
   const [cancelling, setCancelling] = useState(false)
   const [cancelError, setCancelError] = useState<string | null>(null)
 
+  // Um período De/Até tem prioridade sobre os atalhos (Tudo/Hoje/7 dias/Este mês).
+  const dateRange = dateFrom || dateTo ? { start: dateFrom || undefined, end: dateTo || undefined } : getPeriodRange(period)
+
+  function changePage1<T>(setter: (value: T) => void) {
+    return (value: T) => {
+      setPage(1)
+      setter(value)
+    }
+  }
+
+  function handleSummaryFilterChange(filter: NfsesSummaryFilter | null) {
+    setPage(1)
+    setSummaryFilter(filter)
+    setStatus(filter ? NFSES_SUMMARY_STATUS[filter] : '')
+  }
+
+  function reload() {
+    reload()
+    setSummaryRefreshKey((key) => key + 1)
+  }
+
   function load() {
     setLoading(true)
     setError(null)
     fetchNfses(token, company.id, {
       search: search || undefined,
-      status: status === '' ? undefined : Number(status),
+      status: status === '' ? undefined : status,
+      dateStart: dateRange.start,
+      dateEnd: dateRange.end,
       page,
       limit: 20,
     })
@@ -100,11 +168,12 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
       .finally(() => setLoading(false))
   }
 
-  useEffect(load, [token, company.id, search, status, page])
+  useEffect(load, [token, company.id, search, status, page, dateRange.start, dateRange.end])
 
   useNfseStatusUpdates(company.id, (updated) => {
     setItems((prev) => prev.map((item) => (item.id === updated.id ? { ...item, ...(updated as Partial<NfseRecord>) } : item)))
     setErrorTarget((prev) => (prev && prev.id === updated.id ? { ...prev, ...(updated as Partial<NfseRecord>) } : prev))
+    setSummaryRefreshKey((key) => key + 1)
   })
 
   // Lista de pendências do cadastro abre um quadro organizado; erro simples segue no aviso.
@@ -119,7 +188,7 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
     setActionError(null)
     try {
       await sendNfse(token, nfse.id)
-      load()
+      reload()
     } catch (err) {
       showActionError(err, 'Não foi possível enviar a NFS-e.')
     } finally {
@@ -132,7 +201,7 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
     setActionError(null)
     try {
       await forceSendNfse(token, nfse.id)
-      load()
+      reload()
     } catch (err) {
       showActionError(err, 'Não foi possível forçar o reenvio.')
     } finally {
@@ -147,7 +216,7 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
     try {
       await deleteNfse(token, deleteTarget.id)
       setDeleteTarget(null)
-      load()
+      reload()
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : 'Não foi possível excluir a NFS-e.')
     } finally {
@@ -211,7 +280,7 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
     try {
       await cancelNfse(token, cancelTarget.id, cancelReasonCode, cancelReason.trim())
       closeCancel()
-      load()
+      reload()
     } catch (err) {
       setCancelError(formatNfeProviderError(err, 'Não foi possível cancelar a NFS-e.'))
     } finally {
@@ -299,14 +368,100 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
           <p className="text-[12px] font-semibold tracking-wide text-[var(--blue-700)] uppercase">Fiscal</p>
           <h1 className="mt-0.5 text-[22px] font-bold tracking-tight text-[var(--ink)]">Notas de Serviço (NFS-e)</h1>
         </div>
-        <button
-          type="button"
-          onClick={onCreate}
-          className="flex items-center gap-2 rounded-xl bg-[var(--blue-500)] px-4 py-2.5 text-[13.5px] font-bold text-white transition hover:bg-[var(--blue-700)]"
-        >
-          <PlusIcon className="h-4 w-4" />
-          Nova NFS-e
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
+            {PERIOD_OPTIONS.map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                onClick={() => {
+                  setPage(1)
+                  setPeriod(option.key)
+                  setDateFrom('')
+                  setDateTo('')
+                }}
+                className={`rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition ${
+                  period === option.key && !dateFrom && !dateTo
+                    ? 'bg-[var(--blue-500)] text-white'
+                    : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={onCreate}
+            className="flex items-center gap-2 whitespace-nowrap rounded-xl bg-[var(--blue-500)] px-4 py-2.5 text-[13.5px] font-bold text-white transition hover:bg-[var(--blue-700)]"
+          >
+            <PlusIcon className="h-4 w-4" />
+            Nova NFS-e
+          </button>
+        </div>
+      </div>
+
+      <NfsesSummaryCards
+        session={session}
+        company={company}
+        search={search || undefined}
+        dateStart={dateRange.start}
+        dateEnd={dateRange.end}
+        activeFilter={summaryFilter}
+        onFilterChange={handleSummaryFilterChange}
+        refreshKey={summaryRefreshKey}
+      />
+
+      {/* Atalho por mês: um clique filtra o mês inteiro pela data de emissão. */}
+      <div className="-mb-2 flex items-center gap-x-1 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
+        <div className="mr-2 flex flex-none items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => setMonthsYear((year) => year - 1)}
+            aria-label="Ano anterior"
+            className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+          >
+            <ChevronLeftIcon className="h-3.5 w-3.5" />
+          </button>
+          <span className="w-10 text-center text-[12.5px] font-bold text-[var(--ink-soft)]">{monthsYear}</span>
+          <button
+            type="button"
+            onClick={() => setMonthsYear((year) => year + 1)}
+            aria-label="Próximo ano"
+            className="rounded-md p-1 text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+          >
+            <ChevronRightIcon className="h-3.5 w-3.5" />
+          </button>
+        </div>
+        {MONTH_LABELS.map((label, month) => {
+          const range = monthRange(monthsYear, month)
+          const now = new Date()
+          const isCurrentMonthPeriod =
+            !dateFrom && !dateTo && period === 'month' && monthsYear === now.getFullYear() && month === now.getMonth()
+          const active = (dateFrom === range.start && dateTo === range.end) || isCurrentMonthPeriod
+          return (
+            <button
+              key={label}
+              type="button"
+              onClick={() => {
+                setPage(1)
+                if (active) {
+                  setDateFrom('')
+                  setDateTo('')
+                  if (isCurrentMonthPeriod) setPeriod('all')
+                  return
+                }
+                setDateFrom(range.start)
+                setDateTo(range.end)
+              }}
+              className={`flex-none rounded-lg px-2.5 py-1 text-[12.5px] font-semibold transition ${
+                active ? 'bg-[var(--blue-500)] text-white' : 'text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'
+              }`}
+            >
+              {label}
+            </button>
+          )
+        })}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -329,15 +484,49 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
             onChange={(value) => {
               setPage(1)
               setStatus(value)
+              setSummaryFilter(null)
             }}
           >
             <option value="">Todos os status</option>
+            {status.includes(',') && <option value={status}>Em aberto</option>}
             {Object.entries(NFSE_STATUS_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
           </Select>
+        </div>
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 sm:flex-none">
+          <span className="text-[12px] font-semibold text-[var(--muted)]">De</span>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(event) => changePage1(setDateFrom)(event.target.value)}
+            aria-label="Data inicial"
+            className="min-w-0 flex-1 bg-transparent text-[13.5px] text-[var(--ink)] focus:outline-none sm:flex-none"
+          />
+          <span className="text-[12px] font-semibold text-[var(--muted)]">até</span>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(event) => changePage1(setDateTo)(event.target.value)}
+            aria-label="Data final"
+            className="min-w-0 flex-1 bg-transparent text-[13.5px] text-[var(--ink)] focus:outline-none sm:flex-none"
+          />
+          {(dateFrom || dateTo) && (
+            <button
+              type="button"
+              onClick={() => {
+                setPage(1)
+                setDateFrom('')
+                setDateTo('')
+              }}
+              aria-label="Limpar datas"
+              className="rounded-md p-0.5 text-[var(--muted)] hover:text-[var(--red-500)]"
+            >
+              <CloseIcon className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -356,7 +545,7 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
           </div>
         ) : items.length === 0 ? (
           <p className="py-10 text-center text-[13.5px] text-[var(--muted)]">
-            Nenhuma NFS-e encontrada{search ? ` para "${search}"` : ''}.
+            Nenhuma NFS-e encontrada{search ? ` para "${search}"` : ''} no período.
           </p>
         ) : (
           <>
@@ -369,7 +558,10 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
                         {nfse.razao_social_tomador ?? nfse.people?.name ?? '—'}
                       </p>
                       <p className="mt-0.5 line-clamp-1 text-[12px] text-[var(--muted)]">{nfse.descricao_servico}</p>
-                      <p className="mt-0.5 text-[12px] text-[var(--ink-soft)]">{formatDateTime(nfse.created_at)}</p>
+                      <p className="mt-0.5 text-[12px] text-[var(--ink-soft)]">
+                        {nfse.numero_nfse ? `Nº ${nfse.numero_nfse} · ` : ''}
+                        {formatDateTime(nfse.data_emissao ?? nfse.created_at)}
+                      </p>
                     </div>
                     <div className="flex flex-none items-start gap-1.5">
                       <div className="flex flex-col items-end gap-1.5">
@@ -393,7 +585,8 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
               <table className="w-full border-collapse text-[13px]">
                 <thead>
                   <tr className="border-b border-[var(--border)] text-left text-[11px] font-semibold tracking-wide text-[var(--muted)] uppercase">
-                    <th className="pb-2.5 pl-3">Tomador</th>
+                    <th className="pb-2.5 pl-3">Número</th>
+                    <th className="pb-2.5">Tomador</th>
                     <th className="pb-2.5">Serviço</th>
                     <th className="pb-2.5">Emissão</th>
                     <th className="pb-2.5 text-right">Valor</th>
@@ -409,11 +602,14 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
                         index % 2 === 1 ? 'bg-[var(--page)]' : ''
                       }`}
                     >
-                      <td className="py-2.5 pl-3 font-medium text-[var(--ink)]">
+                      <td className="py-2.5 pl-3 font-mono text-[var(--ink-soft)]">{nfse.numero_nfse ?? '—'}</td>
+                      <td className="py-2.5 font-medium text-[var(--ink)]">
                         {nfse.razao_social_tomador ?? nfse.people?.name ?? '—'}
                       </td>
                       <td className="max-w-[260px] truncate py-2.5 text-[var(--ink-soft)]">{nfse.descricao_servico}</td>
-                      <td className="py-2.5 whitespace-nowrap text-[var(--ink-soft)]">{formatDateTime(nfse.created_at)}</td>
+                      <td className="py-2.5 whitespace-nowrap text-[var(--ink-soft)]">
+                        {formatDateTime(nfse.data_emissao ?? nfse.created_at)}
+                      </td>
                       <td className="py-2.5 text-right font-mono font-semibold text-[var(--ink)]">
                         {formatCurrency(Number(nfse.valor_servico))}
                       </td>
@@ -433,10 +629,10 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
           </>
         )}
 
-        {!loading && meta.lastPage > 1 && (
+        {!loading && items.length > 0 && (
           <div className="mt-4 flex items-center justify-between">
             <p className="text-[12px] text-[var(--muted)]">{meta.total} NFS-e no total</p>
-            <div className="flex items-center gap-2">
+            {meta.lastPage > 1 && <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={page <= 1}
@@ -456,7 +652,7 @@ export function NfsesPage({ session, company, onCreate, onEdit }: NfsesPageProps
               >
                 Próxima
               </button>
-            </div>
+            </div>}
           </div>
         )}
       </div>
