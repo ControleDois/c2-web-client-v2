@@ -16,6 +16,8 @@ export interface CompanyLicense {
   active?: boolean
   system_type?: number
   license_status?: string
+  license_expires_at?: string | null
+  monthly_fee?: number | string | null
 }
 
 export interface CompanyRecord {
@@ -116,7 +118,14 @@ export const SPECIAL_REGIME_LABELS: Record<number, string> = {
 
 export function fetchCompanies(
   token: string,
-  options: { search?: string; page?: number; limit?: number; scope?: 'all'; companyId?: string } = {}
+  options: {
+    search?: string
+    page?: number
+    limit?: number
+    scope?: 'all'
+    companyId?: string
+    situation?: CompanySituation
+  } = {}
 ) {
   return apiGet<Paginated<CompanyRecord>>(
     '/company',
@@ -126,7 +135,39 @@ export function fetchCompanies(
       limit: options.limit ? String(options.limit) : '10',
       scope: options.scope,
       companyId: options.companyId,
+      situation: options.situation,
     },
+    token
+  )
+}
+
+// Situação da empresa nos quadros: cancelada = desativada ou licença desativada.
+export type CompanySituation = 'active' | 'trial' | 'blocked' | 'cancelled'
+
+export const COMPANY_SITUATION_LABELS: Record<CompanySituation, string> = {
+  active: 'Ativa',
+  trial: 'Teste grátis',
+  blocked: 'Bloqueada',
+  cancelled: 'Cancelada',
+}
+
+export function companySituation(company?: CompanyLicense | null): CompanySituation {
+  if (!company) return 'active'
+  if (company.active === false || company.license_status === 'inactive') return 'cancelled'
+  if (company.license_status === 'blocked') return 'blocked'
+  if (company.license_status === 'trial') return 'trial'
+  return 'active'
+}
+
+export type CompaniesSummary = Record<CompanySituation | 'total', { count: number; monthly_fee: number }>
+
+export function fetchCompaniesSummary(
+  token: string,
+  options: { search?: string; scope?: 'all'; companyId?: string } = {}
+) {
+  return apiGet<CompaniesSummary>(
+    '/company/summary',
+    { search: options.search, scope: options.scope, companyId: options.companyId },
     token
   )
 }

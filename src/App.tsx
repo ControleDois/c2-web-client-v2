@@ -820,6 +820,7 @@ function App() {
         ) : (
           <CompaniesPage
             session={session}
+            company={activeCompany}
             onBack={() => handleNavigate('dashboard')}
             onCreate={companiesView.create}
             onEdit={(company) => companiesView.edit(company.id)}
