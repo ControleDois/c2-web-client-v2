@@ -51,6 +51,7 @@ interface HeaderProps {
       | 'ifood-api-logs'
       | 'ai-usage'
       | 'sales-agents'
+      | 'whatsapp-status'
       | 'financial-goals'
       | 'blog-posts'
       | 'subscription'
@@ -293,6 +294,17 @@ export function Header({
             >
               <WhatsappIcon className="h-4 w-4 flex-none text-[var(--muted)]" />
               Whatsapp Api
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setUserMenuOpen(false)
+                onNavigate('whatsapp-status')
+              }}
+              className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13px] font-semibold text-[var(--ink)] hover:bg-[var(--page)]"
+            >
+              <WhatsappIcon className="h-4 w-4 flex-none text-[var(--muted)]" />
+              Status do WhatsApp
             </button>
             <button
               type="button"

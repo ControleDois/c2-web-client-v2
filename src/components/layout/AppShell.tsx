@@ -105,6 +105,7 @@ export type AppPage =
   | 'ifood-api-logs'
   | 'ai-usage'
   | 'sales-agents'
+  | 'whatsapp-status'
   | 'financial-goals'
   | 'meal-allowance'
   | 'blog-posts'

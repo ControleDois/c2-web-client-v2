@@ -47,6 +47,7 @@ import { UserFormPage } from './pages/UserFormPage'
 import { CompaniesPage } from './pages/CompaniesPage'
 import { CompanyFormPage } from './pages/CompanyFormPage'
 import { WhatsappApiPage } from './pages/WhatsappApiPage'
+import { WhatsappStatusPage } from './pages/WhatsappStatusPage'
 import { ConfigPage } from './pages/ConfigPage'
 import { fetchConfig } from './lib/config'
 import { ContractTemplatesPage } from './pages/ContractTemplatesPage'
@@ -829,6 +830,8 @@ function App() {
         )
     } else if (page === 'whatsapp-api') {
       pageContent = <WhatsappApiPage session={session} company={activeCompany} />
+    } else if (page === 'whatsapp-status') {
+      pageContent = <WhatsappStatusPage session={session} company={activeCompany} />
     } else if (page === 'config') {
       pageContent = (
         <ConfigPage
