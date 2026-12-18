@@ -7,6 +7,7 @@ import {
   fetchPurchaseNote,
   linkPurchaseNoteItem,
   setPurchaseNoteItemConversion,
+  setPurchaseNoteItemSaleValue,
   toNumber,
   type PurchaseNote,
   type PurchaseNoteItem,
@@ -376,7 +377,7 @@ export function PurchaseNoteReview({
           <div className="hidden grid-cols-[minmax(0,1.25fr)_minmax(0,1.35fr)_minmax(0,1fr)_40px] gap-4 border-b border-[var(--border)] bg-[var(--page)] px-4 py-2.5 text-[11px] font-bold tracking-wide text-[var(--muted)] uppercase lg:grid">
             <span>Item na nota</span>
             <span>Produto no estoque</span>
-            <span>Conversão e entrada</span>
+            <span>Conversão, entrada e venda</span>
             <span />
           </div>
           <ul className="divide-y divide-[var(--border)]">
@@ -417,6 +418,13 @@ export function PurchaseNoteReview({
                         factor,
                       ),
                     "Não foi possível salvar a conversão.",
+                  )
+                }
+                onSaleValue={(value) =>
+                  void saveItem(
+                    item.id,
+                    () => setPurchaseNoteItemSaleValue(token, noteId, item.id, value),
+                    "Não foi possível salvar o preço de venda.",
                   )
                 }
                 onStartCreate={(typed) =>
@@ -549,6 +557,7 @@ interface ItemRowProps {
   onLink: (product: ProductRecord) => void;
   onUnlink: () => void;
   onFactor: (factor: number) => void;
+  onSaleValue: (value: number) => void;
   onStartCreate: (typed: string) => void;
   onCancelCreate: () => void;
   onCreate: (data: {
@@ -571,6 +580,7 @@ function ItemRow({
   onLink,
   onUnlink,
   onFactor,
+  onSaleValue,
   onStartCreate,
   onCancelCreate,
   onCreate,
@@ -594,6 +604,23 @@ function ItemRow({
   const stockCost = factor > 0 ? cost / factor : cost;
   const suggestion = suggestFactor(item);
   const warn = needsConversion(item);
+  const saleValue = toNumber(item.product?.sale_value);
+  const [saleText, setSaleText] = useState(saleValue ? saleValue.toFixed(2).replace(".", ",") : "");
+  useEffect(() => {
+    const value = toNumber(item.product?.sale_value);
+    setSaleText(value ? value.toFixed(2).replace(".", ",") : "");
+  }, [item.product?.sale_value]);
+  const typedSale = Number(saleText.replace(/\./g, "").replace(",", ".")) || 0;
+  const margin = typedSale > 0 && stockCost > 0 ? ((typedSale - stockCost) / typedSale) * 100 : null;
+
+  function commitSale(text: string) {
+    const value = Number(text.replace(/\./g, "").replace(",", "."));
+    if (!text.trim() || !(value >= 0) || !Number.isFinite(value)) {
+      setSaleText(saleValue ? saleValue.toFixed(2).replace(".", ",") : "");
+      return;
+    }
+    if (Math.round(value * 100) !== Math.round(saleValue * 100)) onSaleValue(value);
+  }
 
   function commitFactor(text: string) {
     const value = Number(text.replace(",", "."));
@@ -725,7 +752,47 @@ function ItemRow({
                 · custo {formatCurrency(stockCost)}/{stockUnit}
               </span>
             </p>
-          ) : (
+          ) : null}
+          {linked && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <span className="text-[12.5px] font-semibold whitespace-nowrap text-[var(--ink-soft)]">
+                Venda R$
+              </span>
+              <input
+                value={saleText}
+                disabled={saving}
+                onChange={(event) => setSaleText(event.target.value.replace(/[^\d.,]/g, ""))}
+                onBlur={(event) => commitSale(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") (event.target as HTMLInputElement).blur();
+                }}
+                inputMode="decimal"
+                placeholder="0,00"
+                className={`w-24 rounded-lg border px-2.5 py-1.5 text-right text-[13.5px] font-bold text-[var(--ink)] focus:outline-none disabled:opacity-50 ${
+                  !saleValue ? "border-[var(--amber-500)] bg-[var(--surface)]" : "border-[var(--border)] bg-[var(--page)]"
+                }`}
+                aria-label={`Preço de venda por ${stockUnit}`}
+              />
+              <span className="text-[12.5px] text-[var(--ink-soft)]">/{stockUnit}</span>
+              {margin !== null && (
+                <span
+                  className={`rounded-md px-1.5 py-0.5 text-[11.5px] font-bold ${
+                    margin < 0
+                      ? "bg-[var(--red-100)] text-[var(--red-500)]"
+                      : margin < 15
+                        ? "bg-[var(--amber-100)] text-[var(--amber-500)]"
+                        : "bg-[var(--green-100)] text-[var(--green-600)]"
+                  }`}
+                  title="Margem sobre o preço de venda"
+                >
+                  {margin < 0 ? "prejuízo " : "margem "}
+                  {Math.abs(margin).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%
+                </span>
+              )}
+              {!saleValue && <span className="text-[11.5px] font-semibold text-[var(--amber-500)]">sem preço</span>}
+            </div>
+          )}
+          {!linked && (
             <p className="mt-1.5 text-[12px] text-[var(--muted)]">
               Escolha o produto primeiro.
             </p>

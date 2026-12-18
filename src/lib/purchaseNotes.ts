@@ -19,7 +19,13 @@ export interface PurchaseNoteItem {
   product_id?: string | null
   // Quantas unidades do estoque vêm em 1 unidade da nota (1 CX = 12 UN -> 12)
   conversion_factor?: number | string | null
-  product?: { id: string; name: string; barcode?: string | null; unit?: string | null } | null
+  product?: {
+    id: string
+    name: string
+    barcode?: string | null
+    unit?: string | null
+    sale_value?: number | string | null
+  } | null
 }
 
 export interface PurchaseNote {
@@ -84,6 +90,11 @@ export function confirmPurchaseNote(token: string, id: string) {
 
 export function linkPurchaseNoteItem(token: string, noteId: string, itemId: string, productId: string | null) {
   return apiPut<PurchaseNoteItem>(`/purchase-note/${noteId}/item/${itemId}`, { productId }, token)
+}
+
+// Preço de venda do produto vinculado ao item (muda o cadastro do produto).
+export function setPurchaseNoteItemSaleValue(token: string, noteId: string, itemId: string, saleValue: number) {
+  return apiPut<PurchaseNoteItem>(`/purchase-note/${noteId}/item/${itemId}`, { sale_value: saleValue }, token)
 }
 
 export function setPurchaseNoteItemConversion(token: string, noteId: string, itemId: string, factor: number) {
