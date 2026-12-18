@@ -71,6 +71,7 @@ import { PrintersPage } from './pages/PrintersPage'
 import { AppReleasesPage } from './pages/AppReleasesPage'
 import { IfoodApiLogsPage } from './pages/IfoodApiLogsPage'
 import { AiUsagePage } from './pages/AiUsagePage'
+import { SalesAgentsPage } from './pages/SalesAgentsPage'
 import { FinancialGoalsPage } from './pages/FinancialGoalsPage'
 import { MealAllowancePage } from './pages/MealAllowancePage'
 import { BlogPostsPage } from './pages/BlogPostsPage'
@@ -990,6 +991,8 @@ function App() {
       pageContent = <IfoodApiLogsPage session={session} />
     } else if (page === 'ai-usage') {
       pageContent = <AiUsagePage session={session} />
+    } else if (page === 'sales-agents') {
+      pageContent = <SalesAgentsPage session={session} />
     } else if (page === 'meal-allowance') {
       pageContent = <MealAllowancePage session={session} company={activeCompany} />
     } else if (page === 'financial-goals') {

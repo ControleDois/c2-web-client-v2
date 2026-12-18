@@ -50,6 +50,7 @@ interface HeaderProps {
       | 'app-releases'
       | 'ifood-api-logs'
       | 'ai-usage'
+      | 'sales-agents'
       | 'financial-goals'
       | 'blog-posts'
       | 'subscription'
@@ -433,6 +434,17 @@ export function Header({
                 >
                   <CoinIcon className="h-4 w-4 flex-none text-[var(--muted)]" />
                   Consumo de IA
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserMenuOpen(false)
+                    onNavigate('sales-agents')
+                  }}
+                  className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13px] font-semibold text-[var(--ink)] hover:bg-[var(--page)]"
+                >
+                  <TargetIcon className="h-4 w-4 flex-none text-[var(--muted)]" />
+                  Agentes de vendas
                 </button>
                 <button
                   type="button"
