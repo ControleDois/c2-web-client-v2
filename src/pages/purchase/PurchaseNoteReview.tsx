@@ -128,6 +128,9 @@ export function PurchaseNoteReview({
   const [busy, setBusy] = useState(false);
   const [savingItemId, setSavingItemId] = useState<string | null>(null);
   const [filter, setFilter] = useState<ItemFilter>("all");
+  // Itens do filtro congelados na hora em que ele foi escolhido: vincular um item não o tira
+  // da frente (ele fica na lista, marcado como pronto). Só muda ao trocar de filtro.
+  const [pinnedIds, setPinnedIds] = useState<string[] | null>(null);
   const [creatingFor, setCreatingFor] = useState<{
     itemId: string;
     name: string;
@@ -161,11 +164,24 @@ export function PurchaseNoteReview({
   const conversion = items.filter(needsConversion);
   const ready = items.length - pending.length;
   const visible =
-    filter === "pending"
-      ? pending
-      : filter === "conversion"
-        ? conversion
-        : items;
+    filter === "all"
+      ? items
+      : pinnedIds
+        ? items.filter((item) => pinnedIds.includes(item.id))
+        : filter === "pending"
+          ? pending
+          : conversion;
+
+  function chooseFilter(next: ItemFilter) {
+    setFilter(next);
+    setPinnedIds(
+      next === "pending"
+        ? pending.map((item) => item.id)
+        : next === "conversion"
+          ? conversion.map((item) => item.id)
+          : null,
+    );
+  }
 
   function replaceItem(updated: PurchaseNoteItem) {
     setNote((current) =>
@@ -317,7 +333,7 @@ export function PurchaseNoteReview({
           <button
             key={tab.value}
             type="button"
-            onClick={() => setFilter(tab.value)}
+            onClick={() => chooseFilter(tab.value)}
             className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition ${
               filter === tab.value
                 ? "bg-[var(--blue-500)] text-white"
