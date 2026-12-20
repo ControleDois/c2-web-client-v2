@@ -164,7 +164,7 @@ export function IntegracoesApisSection({ value, onChange, session, company }: In
           </label>
 
           <p className="text-[11.5px] text-[var(--muted)]">
-            URL do webhook a configurar no Portal do Desenvolvedor: <code>https://api.grupoamsfacilita.com.br/connect/ifood/webhook</code>
+            URL do webhook a configurar no Portal do Desenvolvedor: <code>https://api.controledois.com.br/connect/ifood/webhook</code>
           </p>
         </div>
       </SectionCard>
