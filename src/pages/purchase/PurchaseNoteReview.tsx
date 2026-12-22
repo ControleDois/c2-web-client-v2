@@ -828,6 +828,11 @@ function ItemRow({
               Escolha o produto primeiro.
             </p>
           )}
+          {linked && entered && (
+            <p className="mt-1.5 text-[11.5px] text-[var(--muted)]">
+              Pode mudar a conversão a qualquer hora: o estoque desta nota é recalculado.
+            </p>
+          )}
           {linked && suggestion && suggestion !== factor && (
             <button
               type="button"
@@ -844,16 +849,14 @@ function ItemRow({
                 {noteUnit} já é unidade: 1 {noteUnit} = 1 {stockUnit}. A quantidade comprada (
                 {formatQuantity(amount)}) já está na nota.
               </p>
-              {!entered && (
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => onFactor(1)}
-                  className="rounded-lg bg-[var(--blue-100)] px-2.5 py-1 text-[12px] font-semibold text-[var(--blue-700)] hover:opacity-90"
-                >
-                  Corrigir para 1
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => onFactor(1)}
+                className="rounded-lg bg-[var(--blue-100)] px-2.5 py-1 text-[12px] font-semibold text-[var(--blue-700)] hover:opacity-90"
+              >
+                Corrigir para 1
+              </button>
             </div>
           )}
           {warn && !suspicious && !suggestion && (
