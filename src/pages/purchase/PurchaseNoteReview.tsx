@@ -65,11 +65,16 @@ function errorMessage(err: unknown, fallback: string) {
   return err instanceof ApiError ? err.message : fallback;
 }
 
+// Fornecedor costuma numerar a unidade (UND9, CXA2, FDO1, PCT9): vale o nome sem o número.
 function normalizeUnit(unit?: string | null) {
-  const value = String(unit || "")
+  const raw = String(unit || "")
     .trim()
     .toUpperCase();
-  if (["UN", "UND", "UNID", "UNI", "U", "UNIDADE"].includes(value)) return "UN";
+  const value = raw.replace(/\d+$/, "") || raw;
+  if (["UN", "UND", "UNID", "UNI", "U", "UNIDADE", "UNIDAD"].includes(value)) return "UN";
+  if (["CX", "CXA", "CXT", "CAIXA"].includes(value)) return "CX";
+  if (["FD", "FDO", "FARDO"].includes(value)) return "FD";
+  if (["PCT", "PC", "PAC", "PACOTE"].includes(value)) return "PCT";
   if (["KG", "KGS", "QUILO"].includes(value)) return "KG";
   if (["LT", "L", "LITRO"].includes(value)) return "LT";
   return value;
@@ -101,6 +106,18 @@ function suggestFactor(item: PurchaseNoteItem): number | null {
     if (value > 1 && value <= 1000) return value;
   }
   return null;
+}
+
+// Unidade avulsa (UN = UN) com fator igual à quantidade comprada: quase sempre a quantidade
+// foi digitada no lugar de "quantas vêm em 1" (o estoque entraria ao quadrado).
+function suspiciousFactor(item: PurchaseNoteItem) {
+  if (!item.product_id) return false;
+  const factor = factorOf(item);
+  if (factor <= 1) return false;
+  const noteUnit = normalizeUnit(item.unit);
+  const stockUnit = normalizeUnit(item.product?.unit || item.unit);
+  if (isPackUnit(noteUnit) || noteUnit !== stockUnit) return false;
+  return true;
 }
 
 function needsConversion(item: PurchaseNoteItem) {
@@ -163,6 +180,7 @@ export function PurchaseNoteReview({
   const entered = Boolean(note?.entered_at);
   const pending = items.filter((item) => !item.product_id);
   const conversion = items.filter(needsConversion);
+  const suspicious = items.filter(suspiciousFactor);
   const ready = items.length - pending.length;
   const visible =
     filter === "all"
@@ -490,7 +508,7 @@ export function PurchaseNoteReview({
                 type="button"
                 disabled={busy || pending.length > 0 || items.length === 0}
                 onClick={() =>
-                  conversion.length > 0
+                  conversion.length > 0 || suspicious.length > 0
                     ? setConfirmEntry(true)
                     : void run(
                         () => confirmPurchaseNote(token, noteId),
@@ -513,8 +531,20 @@ export function PurchaseNoteReview({
 
       <ConfirmDialog
         open={confirmEntry}
-        title="Itens em caixa sem conversão"
-        message={`${conversion.length} ${conversion.length === 1 ? "item está" : "itens estão"} em caixa/fardo com conversão 1 para 1 (1 caixa entra como 1 unidade). Dar entrada assim mesmo?`}
+        title={suspicious.length > 0 ? "Confira a conversão" : "Itens em caixa sem conversão"}
+        message={[
+          suspicious.length > 0
+            ? `${suspicious.length === 1 ? "Este item é unidade e está" : "Estes itens são unidade e estão"} com conversão maior que 1 (a quantidade vai multiplicada no estoque): ${suspicious
+                .map((item) => `${item.description} (1 ${item.unit} = ${formatQuantity(factorOf(item))})`)
+                .join(", ")}.`
+            : "",
+          conversion.length > 0
+            ? `${conversion.length} ${conversion.length === 1 ? "item está" : "itens estão"} em caixa/fardo com conversão 1 para 1 (1 caixa entra como 1 unidade).`
+            : "",
+          "Dar entrada assim mesmo?",
+        ]
+          .filter(Boolean)
+          .join(" ")}
         confirmLabel="Dar entrada"
         danger={false}
         loading={busy}
@@ -603,7 +633,8 @@ function ItemRow({
   const stockQuantity = amount * factor;
   const stockCost = factor > 0 ? cost / factor : cost;
   const suggestion = suggestFactor(item);
-  const warn = needsConversion(item);
+  const suspicious = suspiciousFactor(item);
+  const warn = needsConversion(item) || suspicious;
   const saleValue = toNumber(item.product?.sale_value);
   const [saleText, setSaleText] = useState(saleValue ? saleValue.toFixed(2).replace(".", ",") : "");
   useEffect(() => {
@@ -807,7 +838,25 @@ function ItemRow({
               Usar {suggestion} por {noteUnit.toLowerCase()} (lido na descrição)
             </button>
           )}
-          {warn && !suggestion && (
+          {suspicious && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <p className="text-[12px] font-semibold text-[var(--amber-500)]">
+                {noteUnit} já é unidade: 1 {noteUnit} = 1 {stockUnit}. A quantidade comprada (
+                {formatQuantity(amount)}) já está na nota.
+              </p>
+              {!entered && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => onFactor(1)}
+                  className="rounded-lg bg-[var(--blue-100)] px-2.5 py-1 text-[12px] font-semibold text-[var(--blue-700)] hover:opacity-90"
+                >
+                  Corrigir para 1
+                </button>
+              )}
+            </div>
+          )}
+          {warn && !suspicious && !suggestion && (
             <p className="mt-1.5 text-[12px] font-semibold text-[var(--amber-500)]">
               Vem em {noteUnit}: quantas {stockUnit} tem em cada?
             </p>
@@ -854,7 +903,7 @@ function CreateProductInline({
   const suggestion = suggestFactor(item);
   const [name, setName] = useState(initialName || item.description || "");
   const [barcode, setBarcode] = useState(item.code_c || "");
-  const [unit, setUnit] = useState(isPackUnit(noteUnit) ? "UN" : noteUnit);
+  const [unit, setUnit] = useState(isPackUnit(noteUnit) ? "UN" : normalizeUnit(noteUnit) || "UN");
   const [factor, setFactor] = useState(
     String(isPackUnit(noteUnit) ? suggestion || 1 : 1),
   );
@@ -932,7 +981,7 @@ function CreateProductInline({
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[11.5px] font-semibold text-[var(--ink-soft)]">
-          1 {noteUnit} = quantas {unit}
+          1 {noteUnit} = quantas {unit}? (não é a quantidade comprada)
           <input
             value={factor}
             onChange={(event) =>
