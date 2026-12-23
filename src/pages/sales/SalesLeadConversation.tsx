@@ -46,7 +46,11 @@ export function SalesLeadConversation({
     return () => clearInterval(timer);
   }, [load]);
 
-  async function act(data: { agentPaused?: boolean; resolved?: boolean }) {
+  async function act(data: {
+    agentPaused?: boolean;
+    resolved?: boolean;
+    archived?: boolean;
+  }) {
     setBusy(true);
     try {
       await setSalesLeadAgent(token, leadId, data);
@@ -129,6 +133,14 @@ export function SalesLeadConversation({
                 Marcar como resolvido
               </button>
             )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => act({ archived: !lead.archived_at })}
+              className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--ink-soft)] disabled:opacity-60"
+            >
+              {lead.archived_at ? "Desarquivar" : "Arquivar"}
+            </button>
             {lead.phone && (
               <a
                 href={`https://wa.me/${lead.phone}`}

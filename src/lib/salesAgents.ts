@@ -56,6 +56,20 @@ export interface SalesLead {
   attention_reason: string | null;
   first_contact_at: string | null;
   visit_at: string | null;
+  is_bot?: boolean;
+  archived_at?: string | null;
+}
+
+export type SalesConversationTab = "attention" | "active" | "bots" | "archived";
+
+export interface SalesConversationRow extends SalesLead {
+  last_message: string | null;
+  last_author: "lead" | "agente" | "voce" | null;
+}
+
+export interface SalesConversationList {
+  counts: Record<SalesConversationTab, number>;
+  data: SalesConversationRow[];
 }
 
 export interface SalesLeadMessage {
@@ -87,6 +101,7 @@ export interface SalesSettings {
   niches: string[];
   cities: string[];
   active: boolean;
+  ai_replies: boolean;
   whatsapp_id: string | null;
   owner_phone: string | null;
   owner_name: string;
@@ -128,6 +143,7 @@ export interface SalesDashboard {
   attention: SalesLead[];
   visits: SalesLead[];
   conversations: SalesLead[];
+  conversation_counts: Record<SalesConversationTab, number>;
   niches: {
     key: string;
     label: string;
@@ -164,6 +180,7 @@ export function fetchSalesLeads(
     search?: string;
     mobile?: boolean;
     page?: number;
+    archived?: boolean;
   },
 ) {
   return apiGet<SalesLeadPage>(
@@ -174,6 +191,7 @@ export function fetchSalesLeads(
       city: filters.city || undefined,
       search: filters.search || undefined,
       mobile: filters.mobile ? "true" : undefined,
+      archived: filters.archived ? "true" : undefined,
       page: String(filters.page || 1),
       perPage: "30",
     },
@@ -184,9 +202,20 @@ export function fetchSalesLeads(
 export function updateSalesLead(
   token: string,
   id: string,
-  data: { status?: SalesLeadStatus; notes?: string },
+  data: { status?: SalesLeadStatus; notes?: string; archived?: boolean },
 ) {
   return apiPut<SalesLead>(`/sales-agents/leads/${id}`, data, token);
+}
+
+export function fetchSalesConversations(
+  token: string,
+  tab: SalesConversationTab,
+) {
+  return apiGet<SalesConversationList>(
+    "/sales-agents/conversations",
+    { tab },
+    token,
+  );
 }
 
 export function startSalesSearch(
@@ -218,7 +247,7 @@ export function fetchSalesLead(token: string, id: string) {
 export function setSalesLeadAgent(
   token: string,
   id: string,
-  data: { agentPaused?: boolean; resolved?: boolean },
+  data: { agentPaused?: boolean; resolved?: boolean; archived?: boolean },
 ) {
   return apiPut<SalesLead>(`/sales-agents/leads/${id}`, data, token);
 }
@@ -231,6 +260,7 @@ export function updateSalesSettings(
   token: string,
   data: Partial<{
     active: boolean;
+    aiReplies: boolean;
     whatsappId: string | null;
     ownerPhone: string;
     ownerName: string;

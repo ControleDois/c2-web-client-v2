@@ -37,20 +37,21 @@ function Field({
   );
 }
 
-// Liga/desliga os agentes de contato e vendedor e guarda as regras: WhatsApp usado, limite
-// diário, janela dos primeiros contatos e horário/dias das visitas.
+// Barra com os interruptores (agentes e respostas da IA) e o formulário de regras: WhatsApp
+// usado, limite diário, janela dos primeiros contatos e horário/dias das visitas.
 export function SalesAgentControl({
   token,
   settings,
   onSaved,
+  view,
 }: {
   token: string;
   settings: SalesSettings;
   onSaved: () => void;
+  view: "bar" | "form";
 }) {
   const [whatsapps, setWhatsapps] = useState<SalesWhatsapp[]>([]);
   const [form, setForm] = useState(settings);
-  const [open, setOpen] = useState(!settings.whatsapp_id);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -66,7 +67,7 @@ export function SalesAgentControl({
     value: SalesSettings[K],
   ) => setForm((f) => ({ ...f, [key]: value }));
 
-  async function save(extra: { active?: boolean } = {}) {
+  async function save(extra: { active?: boolean; aiReplies?: boolean } = {}) {
     setSaving(true);
     setMessage(null);
     try {
@@ -85,11 +86,15 @@ export function SalesAgentControl({
         ...extra,
       });
       setMessage(
-        extra.active === undefined
-          ? "Configuração salva."
-          : extra.active
-            ? "Agentes ligados."
-            : "Agentes desligados.",
+        extra.aiReplies !== undefined
+          ? extra.aiReplies
+            ? "Respostas da IA ligadas."
+            : "Respostas da IA desligadas: você responde."
+          : extra.active === undefined
+            ? "Configuração salva."
+            : extra.active
+              ? "Agentes ligados."
+              : "Agentes desligados.",
       );
       onSaved();
     } catch (err) {
@@ -103,54 +108,50 @@ export function SalesAgentControl({
 
   const whatsapp = whatsapps.find((w) => w.id === settings.whatsapp_id);
 
-  return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <span
-          className={`h-2.5 w-2.5 rounded-full ${settings.active ? "bg-emerald-500" : "bg-[var(--muted)]"}`}
-          aria-hidden
-        />
-        <div className="mr-auto">
-          <p className="text-[14px] font-bold text-[var(--ink)]">
-            Agentes de contato e vendedor{" "}
-            {settings.active ? "ligados" : "desligados"}
-          </p>
-          <p className="text-[12px] text-[var(--ink-soft)]">
-            {whatsapp
-              ? `WhatsApp ${whatsapp.name} (${whatsapp.phone})`
-              : "Escolha o WhatsApp que os agentes vão usar"}{" "}
-            · até {settings.daily_limit} primeiros contatos por dia, das{" "}
-            {settings.window_start} às {settings.window_end} · visitas das{" "}
-            {settings.visit_start} às {settings.visit_end}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setOpen(!open)}
-          className="rounded-xl border border-[var(--border)] px-3.5 py-2 text-[13px] font-semibold text-[var(--ink)] hover:bg-[var(--page)]"
-        >
-          {open ? "Fechar configuração" : "Configurar"}
-        </button>
-        <button
-          type="button"
+  if (view === "bar") {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <Toggle
+          on={settings.active}
           disabled={saving}
-          onClick={() => save({ active: !settings.active })}
-          className={`rounded-xl px-3.5 py-2 text-[13px] font-semibold text-white disabled:opacity-60 ${
+          label="Agentes"
+          hint={
             settings.active
-              ? "bg-rose-600 hover:bg-rose-700"
-              : "bg-emerald-600 hover:bg-emerald-700"
-          }`}
-        >
-          {settings.active ? "Desligar agentes" : "Ligar agentes"}
-        </button>
+              ? `ligados · até ${settings.daily_limit} contatos/dia`
+              : "desligados"
+          }
+          onClick={() => save({ active: !settings.active })}
+        />
+        <Toggle
+          on={settings.ai_replies}
+          disabled={saving}
+          label="Respostas da IA"
+          hint={settings.ai_replies ? "a IA responde" : "você responde"}
+          onClick={() => save({ aiReplies: !settings.ai_replies })}
+        />
+        {message && (
+          <span className="text-[12px] text-[var(--ink-soft)]">{message}</span>
+        )}
       </div>
+    );
+  }
 
+  return (
+    <section className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+      <div>
+        <p className="text-[15px] font-bold text-[var(--ink)]">Configuração</p>
+        <p className="text-[12.5px] text-[var(--ink-soft)]">
+          {whatsapp
+            ? `WhatsApp ${whatsapp.name} (${whatsapp.phone})`
+            : "Escolha o WhatsApp que os agentes vão usar"}
+          . Com as respostas da IA desligadas, o agente só manda a primeira
+          mensagem e quem responde é você.
+        </p>
+      </div>
       {message && (
-        <p className="mt-2 text-[12.5px] text-[var(--ink-soft)]">{message}</p>
+        <p className="text-[12.5px] text-[var(--ink-soft)]">{message}</p>
       )}
-
-      {open && (
-        <div className="mt-4 grid gap-3 md:grid-cols-4">
+        <div className="grid gap-3 md:grid-cols-4">
           <Field label="WhatsApp usado pelos agentes">
             <select
               value={form.whatsapp_id || ""}
@@ -284,7 +285,45 @@ export function SalesAgentControl({
             </button>
           </div>
         </div>
-      )}
     </section>
+  );
+}
+
+function Toggle({
+  on,
+  label,
+  hint,
+  disabled,
+  onClick,
+}: {
+  on: boolean;
+  label: string;
+  hint: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1.5 pr-3 pl-2 text-left hover:bg-[var(--page)] disabled:opacity-60"
+    >
+      <span
+        className={`relative h-5 w-9 flex-none rounded-full transition ${on ? "bg-emerald-500" : "bg-[var(--border)]"}`}
+      >
+        <span
+          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? "left-[18px]" : "left-0.5"}`}
+        />
+      </span>
+      <span className="flex flex-col leading-tight">
+        <span className="text-[12.5px] font-semibold text-[var(--ink)]">
+          {label}
+        </span>
+        <span className="text-[11px] text-[var(--muted)]">{hint}</span>
+      </span>
+    </button>
   );
 }

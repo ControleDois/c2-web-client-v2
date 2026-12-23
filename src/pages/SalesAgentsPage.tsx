@@ -18,28 +18,33 @@ import {
   MapPinIcon,
   RefreshIcon,
   SearchIcon,
-  TargetIcon,
   WhatsappIcon,
 } from "../components/icons";
 import type { AuthSession } from "../lib/auth";
 import { SalesAgentControl } from "./sales/SalesAgentControl";
 import { SalesLeadConversation } from "./sales/SalesLeadConversation";
+import { SalesConversations } from "./sales/SalesConversations";
+import { SalesFunnel } from "./sales/SalesFunnel";
 
 interface SalesAgentsPageProps {
   session: AuthSession;
 }
 
+type PageTab = "overview" | "conversations" | "leads" | "activity" | "settings";
+
+const PAGE_TABS: { key: PageTab; label: string }[] = [
+  { key: "overview", label: "Visão geral" },
+  { key: "conversations", label: "Conversas" },
+  { key: "leads", label: "Leads" },
+  { key: "activity", label: "Atividade" },
+  { key: "settings", label: "Configuração" },
+];
+
 const inputClass =
   "rounded-xl bg-[var(--page)] px-3 py-2 text-[13px] text-[var(--ink)] ring-1 ring-transparent focus:outline-none focus:ring-[var(--blue-300)]";
 
-const FUNNEL: SalesLeadStatus[] = [
-  "novo",
-  "contatado",
-  "respondeu",
-  "demonstracao",
-  "teste",
-  "cliente",
-];
+const cardClass =
+  "rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5";
 
 const STATUS_TONE: Record<SalesLeadStatus, string> = {
   novo: "bg-[var(--page)] text-[var(--ink-soft)]",
@@ -60,32 +65,36 @@ const AGENT_TONE: Record<string, string> = {
   voce: "bg-[var(--page)] text-[var(--ink-soft)]",
 };
 
-function StatCard({
+function Kpi({
   label,
   value,
   hint,
+  children,
 }: {
   label: string;
   value: string;
   hint?: string;
+  children?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-      <p className="text-[12px] font-semibold text-[var(--muted)]">{label}</p>
-      <p className="mt-1 text-[22px] font-bold tracking-tight tabular-nums text-[var(--ink)]">
+    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4">
+      <p className="text-[12px] font-medium text-[var(--muted)]">{label}</p>
+      <p className="mt-1 text-[26px] leading-none font-bold tracking-tight tabular-nums text-[var(--ink)]">
         {value}
       </p>
       {hint && (
-        <p className="mt-0.5 text-[12px] text-[var(--ink-soft)]">{hint}</p>
+        <p className="mt-1.5 text-[12px] text-[var(--ink-soft)]">{hint}</p>
       )}
+      {children}
     </div>
   );
 }
 
-// Painel dos agentes de vendas (só a matriz): meta de clientes, funil, leads achados no Google
-// Maps e o feed do que cada agente fez.
+// Painel dos agentes de vendas (só a matriz): visão geral com funil, conversas em abas, leads
+// achados no Google Maps, o que cada agente fez e a configuração.
 export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
   const token = session.token.token;
+  const [tab, setTab] = useState<PageTab>("overview");
   const [dashboard, setDashboard] = useState<SalesDashboard | null>(null);
   const [leads, setLeads] = useState<SalesLeadPage | null>(null);
   const [loading, setLoading] = useState(true);
@@ -93,12 +102,14 @@ export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
   const [searching, setSearching] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [openLeadId, setOpenLeadId] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const [status, setStatus] = useState("");
   const [niche, setNiche] = useState("");
   const [city, setCity] = useState("");
   const [search, setSearch] = useState("");
   const [onlyWhatsapp, setOnlyWhatsapp] = useState(false);
+  const [archived, setArchived] = useState(false);
   const [page, setPage] = useState(1);
 
   const loadDashboard = useCallback(() => {
@@ -120,11 +131,18 @@ export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
       city,
       search,
       mobile: onlyWhatsapp,
+      archived,
       page,
     })
       .then(setLeads)
       .catch(() => setLeads(null));
-  }, [token, status, niche, city, search, onlyWhatsapp, page]);
+  }, [token, status, niche, city, search, onlyWhatsapp, archived, page]);
+
+  const refreshAll = useCallback(() => {
+    loadDashboard();
+    loadLeads();
+    setRefreshKey((k) => k + 1);
+  }, [loadDashboard, loadLeads]);
 
   useEffect(() => {
     setLoading(true);
@@ -136,18 +154,15 @@ export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
     return () => clearTimeout(timer);
   }, [loadLeads]);
 
-  // enquanto tiver busca rodando na Apify, atualiza sozinho
+  // com os agentes ligados ou busca rodando na Apify, atualiza sozinho
   const running =
     (dashboard?.searches.some((s) => s.status === "running") ?? false) ||
     (dashboard?.settings.active ?? false);
   useEffect(() => {
     if (!running) return;
-    const timer = setInterval(() => {
-      loadDashboard();
-      loadLeads();
-    }, 30000);
+    const timer = setInterval(refreshAll, 30000);
     return () => clearInterval(timer);
-  }, [running, loadDashboard, loadLeads]);
+  }, [running, refreshAll]);
 
   async function handleSearch(nicheKey?: string) {
     setSearching(nicheKey || "all");
@@ -175,10 +190,13 @@ export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
     }
   }
 
-  async function handleStatus(lead: SalesLead, next: SalesLeadStatus) {
+  async function handleLead(
+    lead: SalesLead,
+    data: { status?: SalesLeadStatus; archived?: boolean },
+  ) {
     try {
-      await updateSalesLead(token, lead.id, { status: next });
-      await Promise.all([loadDashboard(), loadLeads()]);
+      await updateSalesLead(token, lead.id, data);
+      refreshAll();
     } catch (err) {
       setMessage(
         err instanceof ApiError
@@ -204,180 +222,236 @@ export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
     (sum, n) => sum + n.com_whatsapp,
     0,
   );
+  const answered = (
+    ["respondeu", "demonstracao", "teste", "cliente"] as SalesLeadStatus[]
+  ).reduce((sum, s) => sum + (dashboard.funnel[s] || 0), 0);
+  const contacted =
+    answered +
+    (dashboard.funnel.contatado || 0) +
+    (dashboard.funnel.perdido || 0);
+  const attentionCount = dashboard.conversation_counts?.attention ?? 0;
+
+  function showLeads(statuses: SalesLeadStatus[]) {
+    setStatus(statuses.join(","));
+    setArchived(false);
+    setPage(1);
+    setTab("leads");
+  }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 p-4 md:p-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[22px] font-bold tracking-tight text-[var(--ink)]">
             Agentes de vendas
           </h1>
           <p className="text-[13px] text-[var(--ink-soft)]">
-            Prospecção em {dashboard.cities.join(" e ")} · guincho, locação de
-            veículos, lanchonete e chaveiro
+            {dashboard.cities.join(" e ")} · guincho, locação, lanchonete e
+            chaveiro
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <SalesAgentControl
+            view="bar"
+            token={token}
+            settings={dashboard.settings}
+            onSaved={() => loadDashboard()}
+          />
           <button
             type="button"
-            onClick={() => {
-              loadDashboard();
-              loadLeads();
-            }}
-            className="flex items-center gap-2 rounded-xl border border-[var(--border)] px-3.5 py-2 text-[13px] font-semibold text-[var(--ink)] hover:bg-[var(--page)]"
+            onClick={refreshAll}
+            aria-label="Atualizar"
+            title="Atualizar"
+            className="rounded-xl border border-[var(--border)] p-2.5 text-[var(--ink)] hover:bg-[var(--page)]"
           >
-            <RefreshIcon className="h-4 w-4" /> Atualizar
-          </button>
-          <button
-            type="button"
-            disabled={!!searching}
-            onClick={() => handleSearch()}
-            className="flex items-center gap-2 rounded-xl bg-[var(--blue-600)] px-3.5 py-2 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
-          >
-            <SearchIcon className="h-4 w-4" />{" "}
-            {searching === "all"
-              ? "Iniciando…"
-              : "Buscar leads (todos os nichos)"}
+            <RefreshIcon className="h-4 w-4" />
           </button>
         </div>
-      </div>
+      </header>
 
-      <SalesAgentControl
-        token={token}
-        settings={dashboard.settings}
-        onSaved={() => loadDashboard()}
-      />
-
-      {dashboard.attention.length > 0 && (
-        <section className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4">
-          <h2 className="mb-2 text-[15px] font-bold text-[var(--ink)]">
-            Precisa de você ({dashboard.attention.length})
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {dashboard.attention.map((lead) => (
-              <li
-                key={lead.id}
-                className="flex flex-wrap items-center gap-2 text-[13px]"
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenLeadId(lead.id)}
-                  className="font-semibold text-[var(--ink)] hover:underline"
-                >
-                  {lead.name}
-                </button>
-                <span className="text-[var(--ink-soft)]">
-                  — {lead.attention_reason}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {message && (
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-[13px] text-[var(--ink)]">
-          {message}
-        </div>
-      )}
-
-      <div className="grid gap-3 md:grid-cols-4">
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 md:col-span-2">
-          <div className="flex items-center justify-between">
-            <p className="flex items-center gap-2 text-[12px] font-semibold text-[var(--muted)]">
-              <TargetIcon className="h-4 w-4" /> Meta de clientes
-            </p>
-            <p className="text-[12px] font-semibold text-[var(--ink-soft)]">
-              {progress}%
-            </p>
-          </div>
-          <p className="mt-1 text-[28px] font-bold tracking-tight tabular-nums text-[var(--ink)]">
-            {dashboard.clients}{" "}
-            <span className="text-[18px] text-[var(--muted)]">
-              / {dashboard.goal}
-            </span>
-          </p>
-          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[var(--page)]">
-            <div
-              className="h-full rounded-full bg-emerald-500 transition-all"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-        </div>
-        <StatCard
-          label="Leads encontrados"
-          value={String(dashboard.total)}
-          hint={`${withWhatsapp} com celular (WhatsApp)`}
-        />
-        <StatCard
-          label="Contatos hoje"
-          value={`${dashboard.contacted_today} / ${dashboard.settings.daily_limit}`}
-          hint={
-            dashboard.apify
-              ? `Apify: US$ ${dashboard.apify.used_usd.toFixed(2)} de US$ ${dashboard.apify.limit_usd.toFixed(2)} no mês`
-              : `Janela ${dashboard.settings.window_start}–${dashboard.settings.window_end}`
-          }
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
-        {FUNNEL.map((key) => (
+      <nav className="flex gap-1 overflow-x-auto border-b border-[var(--border)]">
+        {PAGE_TABS.map((t) => (
           <button
             type="button"
-            key={key}
-            onClick={() => {
-              setStatus(status === key ? "" : key);
-              setPage(1);
-            }}
-            className={`rounded-2xl border px-3 py-2.5 text-left transition ${
-              status === key
-                ? "border-[var(--blue-300)] bg-[var(--surface)]"
-                : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--page)]"
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            className={`-mb-px flex flex-none items-center gap-2 border-b-2 px-3.5 py-2.5 text-[13.5px] font-semibold transition ${
+              tab === t.key
+                ? "border-[var(--blue-600)] text-[var(--ink)]"
+                : "border-transparent text-[var(--muted)] hover:text-[var(--ink)]"
             }`}
           >
-            <p className="text-[11.5px] font-semibold text-[var(--muted)]">
-              {SALES_STATUS_LABELS[key]}
-            </p>
-            <p className="text-[20px] font-bold tabular-nums text-[var(--ink)]">
-              {dashboard.funnel[key] || 0}
-            </p>
+            {t.label}
+            {t.key === "conversations" && attentionCount > 0 && (
+              <span className="rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-white tabular-nums">
+                {attentionCount}
+              </span>
+            )}
           </button>
         ))}
-      </div>
+      </nav>
 
-      <div className="grid gap-3 md:grid-cols-4">
-        {dashboard.niches.map((n) => (
-          <div
-            key={n.key}
-            className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5"
+      {message && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-[13px] text-[var(--ink)]">
+          {message}
+          <button
+            type="button"
+            onClick={() => setMessage(null)}
+            className="text-[12px] font-semibold text-[var(--muted)] hover:text-[var(--ink)]"
           >
-            <div>
-              <p className="text-[13px] font-bold text-[var(--ink)]">
-                {n.label}
-              </p>
-              <p className="text-[12px] text-[var(--ink-soft)]">
-                {n.total} leads · {n.com_whatsapp} celular · {n.clientes}{" "}
-                clientes
-              </p>
-            </div>
+            Fechar
+          </button>
+        </div>
+      )}
+
+      {tab === "overview" && (
+        <>
+          {attentionCount > 0 && (
             <button
               type="button"
-              disabled={!!searching}
-              onClick={() => handleSearch(n.key)}
-              className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] hover:bg-[var(--page)] disabled:opacity-60"
+              onClick={() => setTab("conversations")}
+              className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-left text-[13.5px] hover:bg-amber-500/10"
             >
-              {searching === n.key ? "…" : "Buscar"}
+              <span className="font-semibold text-[var(--ink)]">
+                {attentionCount === 1
+                  ? "1 conversa precisa de você"
+                  : `${attentionCount} conversas precisam de você`}
+              </span>
+              <span className="text-[12.5px] font-semibold text-amber-600">
+                Ver conversas →
+              </span>
             </button>
-          </div>
-        ))}
-      </div>
+          )}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Kpi
+              label="Meta de clientes"
+              value={`${dashboard.clients} / ${dashboard.goal}`}
+            >
+              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--page)]">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </Kpi>
+            <Kpi
+              label="Leads encontrados"
+              value={String(dashboard.total)}
+              hint={`${withWhatsapp} com celular`}
+            />
+            <Kpi
+              label="Contatos hoje"
+              value={`${dashboard.contacted_today} / ${dashboard.settings.daily_limit}`}
+              hint={`das ${dashboard.settings.window_start} às ${dashboard.settings.window_end}`}
+            />
+            <Kpi
+              label="Responderam"
+              value={String(answered)}
+              hint={
+                contacted > 0
+                  ? `${Math.round((answered / contacted) * 100)}% dos contatados`
+                  : "ninguém contatado ainda"
+              }
+            />
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+            <section className={cardClass}>
+              <div className="mb-3 flex items-baseline justify-between">
+                <h2 className="text-[15px] font-bold text-[var(--ink)]">
+                  Funil de vendas
+                </h2>
+                <span className="text-[11.5px] text-[var(--muted)]">
+                  clique numa etapa para ver os leads
+                </span>
+              </div>
+              <SalesFunnel funnel={dashboard.funnel} onSelect={showLeads} />
+            </section>
+
+            <div className="flex flex-col gap-4">
+              <section className={cardClass}>
+                <h2 className="mb-3 text-[15px] font-bold text-[var(--ink)]">
+                  Próximas visitas
+                </h2>
+                <ul className="flex flex-col gap-2.5">
+                  {dashboard.visits.map((lead) => (
+                    <li key={lead.id}>
+                      <button
+                        type="button"
+                        onClick={() => setOpenLeadId(lead.id)}
+                        className="w-full text-left"
+                      >
+                        <p className="text-[13px] font-semibold text-[var(--ink)] hover:underline">
+                          {formatDateTime(lead.visit_at)} · {lead.name}
+                        </p>
+                        <p className="truncate text-[12px] text-[var(--ink-soft)]">
+                          {lead.contact_name ? `${lead.contact_name} · ` : ""}
+                          {lead.address ||
+                            [lead.district, lead.city]
+                              .filter(Boolean)
+                              .join(", ")}
+                        </p>
+                      </button>
+                    </li>
+                  ))}
+                  {dashboard.visits.length === 0 && (
+                    <li className="text-[13px] text-[var(--muted)]">
+                      Nenhuma visita marcada.
+                    </li>
+                  )}
+                </ul>
+              </section>
+
+              <section className={cardClass}>
+                <h2 className="mb-2 text-[15px] font-bold text-[var(--ink)]">
+                  Nichos
+                </h2>
+                <ul className="divide-y divide-[var(--border)]">
+                  {dashboard.niches.map((n) => (
+                    <li
+                      key={n.key}
+                      className="flex items-center justify-between gap-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-[var(--ink)]">
+                          {n.label}
+                        </p>
+                        <p className="text-[12px] text-[var(--ink-soft)]">
+                          {n.total} leads · {n.com_whatsapp} celular ·{" "}
+                          {n.clientes} clientes
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!!searching}
+                        onClick={() => handleSearch(n.key)}
+                        className="flex flex-none items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] hover:bg-[var(--page)] disabled:opacity-60"
+                      >
+                        <SearchIcon className="h-3.5 w-3.5" />
+                        {searching === n.key ? "…" : "Buscar"}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+          </div>
+        </>
+      )}
+
+      {tab === "conversations" && (
+        <SalesConversations
+          token={token}
+          refreshKey={refreshKey}
+          onOpen={setOpenLeadId}
+          onChanged={() => loadDashboard()}
+        />
+      )}
+
+      {tab === "leads" && (
         <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="mr-auto text-[15px] font-bold text-[var(--ink)]">
-              Leads
-            </h2>
             <input
               value={search}
               onChange={(e) => {
@@ -385,7 +459,7 @@ export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
                 setPage(1);
               }}
               placeholder="Buscar nome, telefone, bairro"
-              className={`${inputClass} w-[220px]`}
+              className={`${inputClass} mr-auto w-[240px]`}
             />
             <select
               value={niche}
@@ -426,6 +500,9 @@ export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
               className={inputClass}
             >
               <option value="">Todas as situações</option>
+              {status.includes(",") && (
+                <option value={status}>Etapa do funil</option>
+              )}
               {(Object.keys(SALES_STATUS_LABELS) as SalesLeadStatus[]).map(
                 (s) => (
                   <option key={s} value={s}>
@@ -445,42 +522,58 @@ export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
               />
               Só celular
             </label>
+            <label className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--ink-soft)]">
+              <input
+                type="checkbox"
+                checked={archived}
+                onChange={(e) => {
+                  setArchived(e.target.checked);
+                  setPage(1);
+                }}
+              />
+              Arquivados
+            </label>
+            <button
+              type="button"
+              disabled={!!searching}
+              onClick={() => handleSearch()}
+              className="flex items-center gap-2 rounded-xl bg-[var(--blue-600)] px-3.5 py-2 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
+            >
+              <SearchIcon className="h-4 w-4" />
+              {searching === "all" ? "Iniciando…" : "Buscar leads"}
+            </button>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-[13px]">
+            <table className="w-full min-w-[820px] text-[13px]">
               <thead>
                 <tr className="border-b border-[var(--border)] text-left text-[11.5px] font-semibold text-[var(--muted)]">
                   <th className="py-2 pr-3">Empresa</th>
                   <th className="py-2 pr-3">Telefone</th>
                   <th className="py-2 pr-3">Local</th>
                   <th className="py-2 pr-3">Google</th>
-                  <th className="py-2 pr-3">Nota</th>
-                  <th className="py-2">Situação</th>
+                  <th className="py-2 pr-3">Situação</th>
+                  <th className="py-2" />
                 </tr>
               </thead>
               <tbody>
                 {(leads?.data || []).map((lead) => (
                   <tr
                     key={lead.id}
-                    className="border-b border-[var(--border)] last:border-0"
+                    className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--page)]"
                   >
-                    <td className="py-2.5 pr-3">
+                    <td className="max-w-[300px] py-2.5 pr-3">
                       <button
                         type="button"
                         onClick={() => setOpenLeadId(lead.id)}
-                        className="text-left font-semibold text-[var(--ink)] hover:underline"
+                        className="block max-w-full truncate text-left font-semibold text-[var(--ink)] hover:underline"
                       >
                         {lead.name}
                       </button>
-                      {lead.agent_paused && (
-                        <span className="ml-2 rounded bg-rose-500/10 px-1.5 py-0.5 text-[10.5px] font-bold text-rose-600">
-                          agente pausado
-                        </span>
-                      )}
-                      <p className="text-[12px] text-[var(--muted)]">
+                      <p className="truncate text-[12px] text-[var(--muted)]">
                         {lead.category || lead.niche}
-                        {lead.notes ? ` · ${lead.notes}` : ""}
+                        {lead.is_bot ? " · robô" : ""}
+                        {lead.agent_paused ? " · agente pausado" : ""}
                       </p>
                     </td>
                     <td className="py-2.5 pr-3 whitespace-nowrap">
@@ -501,9 +594,7 @@ export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
                           </span>
                         )
                       ) : (
-                        <span className="text-[var(--muted)]">
-                          sem telefone
-                        </span>
+                        <span className="text-[var(--muted)]">—</span>
                       )}
                     </td>
                     <td className="py-2.5 pr-3 text-[var(--ink-soft)]">
@@ -527,14 +618,13 @@ export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
                         "—"
                       )}
                     </td>
-                    <td className="py-2.5 pr-3 tabular-nums font-semibold text-[var(--ink)]">
-                      {lead.score}
-                    </td>
-                    <td className="py-2.5">
+                    <td className="py-2.5 pr-3">
                       <select
                         value={lead.status}
                         onChange={(e) =>
-                          handleStatus(lead, e.target.value as SalesLeadStatus)
+                          handleLead(lead, {
+                            status: e.target.value as SalesLeadStatus,
+                          })
                         }
                         className={`rounded-lg px-2 py-1 text-[12px] font-semibold ${STATUS_TONE[lead.status]}`}
                       >
@@ -547,16 +637,28 @@ export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
                         ))}
                       </select>
                     </td>
+                    <td className="py-2.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleLead(lead, { archived: !archived })
+                        }
+                        className="rounded-lg px-2 py-1 text-[12px] font-semibold text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+                      >
+                        {archived ? "Desarquivar" : "Arquivar"}
+                      </button>
+                    </td>
                   </tr>
                 ))}
                 {leads && leads.data.length === 0 && (
                   <tr>
                     <td
                       colSpan={6}
-                      className="py-8 text-center text-[13px] text-[var(--muted)]"
+                      className="py-10 text-center text-[13px] text-[var(--muted)]"
                     >
-                      Nenhum lead ainda. Clique em “Buscar leads” para o
-                      prospector procurar no Google Maps.
+                      {archived
+                        ? "Nenhum lead arquivado."
+                        : "Nenhum lead com esses filtros."}
                     </td>
                   </tr>
                 )}
@@ -591,110 +693,53 @@ export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
             </div>
           )}
         </section>
+      )}
 
-        <aside className="flex flex-col gap-4">
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+      {tab === "activity" && (
+        <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+          <section className={cardClass}>
             <h2 className="mb-3 text-[15px] font-bold text-[var(--ink)]">
-              Próximas visitas
+              O que os agentes fizeram
             </h2>
-            <ul className="flex flex-col gap-2">
-              {dashboard.visits.map((lead) => (
-                <li key={lead.id} className="text-[13px]">
-                  <button
-                    type="button"
-                    onClick={() => setOpenLeadId(lead.id)}
-                    className="text-left font-semibold text-[var(--ink)] hover:underline"
-                  >
-                    {formatDateTime(lead.visit_at)} · {lead.name}
-                  </button>
-                  <p className="text-[12px] text-[var(--ink-soft)]">
-                    {lead.contact_name ? `${lead.contact_name} · ` : ""}
-                    {lead.address ||
-                      [lead.district, lead.city].filter(Boolean).join(", ")}
-                  </p>
-                </li>
-              ))}
-              {dashboard.visits.length === 0 && (
-                <li className="text-[13px] text-[var(--muted)]">
-                  Nenhuma visita marcada.
-                </li>
-              )}
-            </ul>
-          </section>
-
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-            <h2 className="mb-3 text-[15px] font-bold text-[var(--ink)]">
-              Conversas em andamento
-            </h2>
-            <ul className="flex max-h-[300px] flex-col gap-2 overflow-y-auto">
-              {dashboard.conversations.map((lead) => (
-                <li
-                  key={lead.id}
-                  className="flex items-center justify-between gap-2 text-[13px]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setOpenLeadId(lead.id)}
-                    className="truncate text-left font-semibold text-[var(--ink)] hover:underline"
-                  >
-                    {lead.name}
-                  </button>
+            <ul className="flex max-h-[640px] flex-col divide-y divide-[var(--border)] overflow-y-auto">
+              {dashboard.events.map((event) => (
+                <li key={event.id} className="flex items-start gap-3 py-2.5">
                   <span
-                    className={`flex-none rounded-md px-1.5 py-0.5 text-[11px] font-bold ${STATUS_TONE[lead.status]}`}
+                    className={`mt-0.5 w-[72px] flex-none rounded-md px-1.5 py-0.5 text-center text-[11px] font-bold ${AGENT_TONE[event.agent] || AGENT_TONE.voce}`}
                   >
-                    {lead.agent_paused
-                      ? "com você"
-                      : SALES_STATUS_LABELS[lead.status]}
+                    {SALES_AGENT_LABELS[event.agent] || event.agent}
+                  </span>
+                  <p className="min-w-0 flex-1 text-[13px] text-[var(--ink)]">
+                    {event.description}
+                  </p>
+                  <span className="flex-none text-[11.5px] text-[var(--muted)]">
+                    {formatDateTime(event.created_at)}
                   </span>
                 </li>
               ))}
-              {dashboard.conversations.length === 0 && (
-                <li className="text-[13px] text-[var(--muted)]">
-                  Ninguém respondeu ainda.
-                </li>
-              )}
-            </ul>
-          </section>
-
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-            <h2 className="mb-3 text-[15px] font-bold text-[var(--ink)]">
-              O que os agentes estão fazendo
-            </h2>
-            <ul className="flex max-h-[520px] flex-col gap-3 overflow-y-auto">
-              {dashboard.events.map((event) => (
-                <li key={event.id} className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${AGENT_TONE[event.agent] || AGENT_TONE.voce}`}
-                    >
-                      {SALES_AGENT_LABELS[event.agent] || event.agent}
-                    </span>
-                    <span className="text-[11.5px] text-[var(--muted)]">
-                      {formatDateTime(event.created_at)}
-                    </span>
-                  </div>
-                  <p className="text-[13px] text-[var(--ink)]">
-                    {event.description}
-                  </p>
-                </li>
-              ))}
               {dashboard.events.length === 0 && (
-                <li className="text-[13px] text-[var(--muted)]">
-                  Nada ainda. Os agentes registram aqui cada passo.
+                <li className="py-2 text-[13px] text-[var(--muted)]">
+                  Nada ainda.
                 </li>
               )}
             </ul>
           </section>
 
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-            <h2 className="mb-3 text-[15px] font-bold text-[var(--ink)]">
+          <section className={cardClass}>
+            <h2 className="mb-1 text-[15px] font-bold text-[var(--ink)]">
               Buscas no Google Maps
             </h2>
-            <ul className="flex flex-col gap-2">
+            {dashboard.apify && (
+              <p className="mb-3 text-[12px] text-[var(--ink-soft)]">
+                Apify: US$ {dashboard.apify.used_usd.toFixed(2)} de US${" "}
+                {dashboard.apify.limit_usd.toFixed(2)} no mês
+              </p>
+            )}
+            <ul className="flex flex-col divide-y divide-[var(--border)]">
               {dashboard.searches.map((s) => (
                 <li
                   key={s.id}
-                  className="flex items-center justify-between gap-2 text-[12.5px]"
+                  className="flex items-center justify-between gap-2 py-2 text-[12.5px]"
                 >
                   <span className="text-[var(--ink)]">
                     {dashboard.niches.find((n) => n.key === s.niche)?.label ||
@@ -720,24 +765,30 @@ export function SalesAgentsPage({ session }: SalesAgentsPageProps) {
                 </li>
               ))}
               {dashboard.searches.length === 0 && (
-                <li className="text-[13px] text-[var(--muted)]">
+                <li className="py-2 text-[13px] text-[var(--muted)]">
                   Nenhuma busca feita.
                 </li>
               )}
             </ul>
           </section>
-        </aside>
-      </div>
+        </div>
+      )}
+
+      {tab === "settings" && (
+        <SalesAgentControl
+          view="form"
+          token={token}
+          settings={dashboard.settings}
+          onSaved={() => loadDashboard()}
+        />
+      )}
 
       {openLeadId && (
         <SalesLeadConversation
           token={token}
           leadId={openLeadId}
           onClose={() => setOpenLeadId(null)}
-          onChanged={() => {
-            loadDashboard();
-            loadLeads();
-          }}
+          onChanged={refreshAll}
         />
       )}
     </div>
