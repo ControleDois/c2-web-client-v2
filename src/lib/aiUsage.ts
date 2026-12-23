@@ -1,12 +1,14 @@
 import { apiDelete, apiGet, apiPost } from './api'
 
-export type AiUsageSource = 'owner' | 'customer' | 'proactive' | 'general'
+export type AiUsageSource = 'owner' | 'customer' | 'proactive' | 'general' | 'sales' | 'routine'
 
 export const AI_SOURCE_LABELS: Record<string, string> = {
   owner: 'Assistente do gestor',
   customer: 'Atendimento a clientes',
   proactive: 'Mensagens iniciadas pela IA (cobrança)',
   general: 'Agente geral',
+  sales: 'Agente de vendas',
+  routine: 'Rotinas de tarefas',
 }
 
 export interface AiBalance {
