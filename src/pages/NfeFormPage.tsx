@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MoneyInput } from '../components/form/MoneyInput'
+import { UnitPriceInput } from '../components/form/UnitPriceInput'
 import {
   createNfe,
   fetchNfe,
@@ -37,6 +38,7 @@ import { advancedFromRecord, advancedToPayload, emptyAdvanced, validateAdvanced,
 import { QuickNatureOperationModal, type QuickNatureOperationRequest } from '../components/QuickNatureOperationModal'
 import { QuickProductModal, type QuickProductRequest } from '../components/QuickProductModal'
 import { TrashIcon, ChevronLeftIcon, PlusIcon, ChevronDownIcon, AlertTriangleIcon } from '../components/icons'
+import { unitPriceTotal } from '../lib/unitPrice'
 import type { AuthSession, AuthCompany } from '../lib/auth'
 
 interface NfeFormPageProps {
@@ -127,7 +129,7 @@ function parseAmount(value: string): number {
 }
 
 function productTotal(item: ProductEntry): number {
-  return parseAmount(item.amount) * parseAmount(item.costValue)
+  return unitPriceTotal(parseAmount(item.amount), parseAmount(item.costValue))
 }
 
 const STEPS = ['Cliente', 'Produtos', 'Avançado'] as const
@@ -598,12 +600,12 @@ export function NfeFormPage({ session, company, nfeId, onBack, onSaved }: NfeFor
                         onChange={(event) => handleUpdateProduct(item.tempId, { amount: event.target.value.replace(/[^\d.,]/g, '') })}
                         className="w-16 flex-none rounded-lg bg-[var(--surface)] px-3 py-2 text-right text-[13px] text-[var(--ink)] ring-1 ring-transparent focus:outline-none focus:ring-[var(--blue-300)]"
                       />
-                      <MoneyInput
+                      <UnitPriceInput
                         placeholder="Vl. unit."
-                        title="Valor unitário"
+                        title="Valor unitário. Para mais de 2 casas decimais, digite a vírgula (ex.: 51,333333)"
                         value={item.costValue}
-                        onChange={(event) => handleUpdateProduct(item.tempId, { costValue: event.target.value.replace(/[^\d.,]/g, '') })}
-                        className="w-24 flex-none rounded-lg bg-[var(--surface)] px-3 py-2 text-right text-[13px] text-[var(--ink)] ring-1 ring-transparent focus:outline-none focus:ring-[var(--blue-300)]"
+                        onChange={(costValue) => handleUpdateProduct(item.tempId, { costValue })}
+                        className="w-32 flex-none rounded-lg bg-[var(--surface)] px-3 py-2 text-right text-[13px] text-[var(--ink)] ring-1 ring-transparent focus:outline-none focus:ring-[var(--blue-300)]"
                       />
                       <span className="w-24 flex-none text-right text-[13px] font-bold text-[var(--ink)]">
                         {formatCurrency(productTotal(item))}
