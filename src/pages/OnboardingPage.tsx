@@ -39,6 +39,8 @@ interface OnboardingPageProps {
   onCompanyChange: (result: OnboardingResult) => void
   onFinish: (page?: AppPage) => void
   onLogout: () => void
+  // Só para quem tem mais de uma empresa: sair do assistente sem precisar deslogar.
+  onSwitchCompany?: () => void
 }
 
 const STEPS = ['Seu negócio', 'Sua empresa', 'Tudo pronto']
@@ -85,7 +87,7 @@ const plansStep: FirstStep = {
 
 const nicheName = (type: number) => NICHE_OPTIONS.find((item) => item.type === type)?.name ?? 'Outro segmento'
 
-export function OnboardingPage({ session, company, onCompanyChange, onFinish, onLogout }: OnboardingPageProps) {
+export function OnboardingPage({ session, company, onCompanyChange, onFinish, onLogout, onSwitchCompany }: OnboardingPageProps) {
   const token = session.token.token
   const address = (company.people?.address ?? {}) as Record<string, string | null | undefined>
 
@@ -238,9 +240,16 @@ export function OnboardingPage({ session, company, onCompanyChange, onFinish, on
               <p className="text-[12px] text-[var(--muted)]">Leva menos de 2 minutos</p>
             </div>
           </div>
-          <button type="button" onClick={onLogout} className="text-[12.5px] font-semibold text-[var(--ink-soft)] hover:text-[var(--ink)]">
-            Sair
-          </button>
+          <div className="flex items-center gap-4">
+            {onSwitchCompany && (
+              <button type="button" onClick={onSwitchCompany} className="text-[12.5px] font-semibold text-[var(--ink-soft)] hover:text-[var(--ink)]">
+                Trocar empresa
+              </button>
+            )}
+            <button type="button" onClick={onLogout} className="text-[12.5px] font-semibold text-[var(--ink-soft)] hover:text-[var(--ink)]">
+              Sair
+            </button>
+          </div>
         </div>
 
         <ol className="grid grid-cols-3 gap-2">

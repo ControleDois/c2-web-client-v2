@@ -12,7 +12,7 @@ import { formatDocument } from '../lib/formatDocument'
 import { formatCurrency, formatDate } from '../lib/format'
 import { ApiError } from '../lib/api'
 import { getCached, setCached } from '../lib/cache'
-import { SearchIcon, PlusIcon, PencilIcon, ChevronLeftIcon } from '../components/icons'
+import { SearchIcon, PlusIcon, PencilIcon, ChevronLeftIcon, ArrowUpRightIcon } from '../components/icons'
 import type { AuthSession, AuthCompany } from '../lib/auth'
 
 interface CompaniesPageProps {
@@ -21,6 +21,7 @@ interface CompaniesPageProps {
   onBack: () => void
   onCreate: () => void
   onEdit: (company: CompanyRecord) => void
+  onEnter: (company: CompanyRecord) => Promise<void>
 }
 
 const PAGE_SIZE = 20
@@ -49,7 +50,7 @@ function isExpired(item: CompanyRecord): boolean {
   return Boolean(expires && new Date(expires) < new Date())
 }
 
-export function CompaniesPage({ session, company, onBack, onCreate, onEdit }: CompaniesPageProps) {
+export function CompaniesPage({ session, company, onBack, onCreate, onEdit, onEnter }: CompaniesPageProps) {
   // Na matriz o Master enxerga todas as empresas do sistema; nas outras, só as vinculadas ao usuário.
   const isMatrix = Boolean(company?.is_master)
   const scopeOptions = isMatrix && company ? { scope: 'all' as const, companyId: company.id } : {}
@@ -62,6 +63,7 @@ export function CompaniesPage({ session, company, onBack, onCreate, onEdit }: Co
   const [meta, setMeta] = useState({ total: 0, lastPage: 1 })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [enteringId, setEnteringId] = useState<string | null>(null)
   const [summary, setSummary] = useState<CompaniesSummary | null>(null)
   const [summaryLoading, setSummaryLoading] = useState(true)
 
@@ -131,6 +133,19 @@ export function CompaniesPage({ session, company, onBack, onCreate, onEdit }: Co
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, isMatrix, company?.id, session.token.token])
+
+  async function handleEnter(item: CompanyRecord) {
+    if (enteringId) return
+    setEnteringId(item.id)
+    setError(null)
+    try {
+      await onEnter(item)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Não foi possível entrar na empresa.')
+    } finally {
+      setEnteringId(null)
+    }
+  }
 
   function handleCard(key: CompanySituation | 'total') {
     setPage(1)
@@ -267,6 +282,15 @@ export function CompaniesPage({ session, company, onBack, onCreate, onEdit }: Co
                     <div className="mt-2.5 flex items-center gap-2">
                       <button
                         type="button"
+                        onClick={() => void handleEnter(item)}
+                        disabled={enteringId !== null}
+                        className="flex items-center gap-1.5 rounded-lg bg-[var(--blue-100)] px-3 py-1.5 text-[12px] font-semibold text-[var(--blue-700)] disabled:opacity-50"
+                      >
+                        <ArrowUpRightIcon className="h-3.5 w-3.5" />
+                        {enteringId === item.id ? 'Entrando…' : 'Entrar'}
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => onEdit(item)}
                         className="flex items-center gap-1.5 rounded-lg bg-[var(--page)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink-soft)]"
                       >
@@ -330,7 +354,16 @@ export function CompaniesPage({ session, company, onBack, onCreate, onEdit }: Co
                             {monthlyFee(item) > 0 ? formatCurrency(monthlyFee(item)) : '—'}
                           </td>
                         )}
-                        <td className="py-2.5 pr-3 text-right">
+                        <td className="py-2.5 pr-3 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => void handleEnter(item)}
+                            disabled={enteringId !== null}
+                            className="mr-1.5 inline-flex h-7 items-center gap-1 rounded-lg bg-[var(--blue-100)] px-2.5 text-[12px] font-semibold text-[var(--blue-700)] disabled:opacity-50"
+                          >
+                            <ArrowUpRightIcon className="h-3.5 w-3.5" />
+                            {enteringId === item.id ? 'Entrando…' : 'Entrar'}
+                          </button>
                           <button
                             type="button"
                             onClick={() => onEdit(item)}

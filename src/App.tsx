@@ -49,6 +49,7 @@ import { CompanyFormPage } from './pages/CompanyFormPage'
 import { WhatsappApiPage } from './pages/WhatsappApiPage'
 import { WhatsappStatusPage } from './pages/WhatsappStatusPage'
 import { ConfigPage } from './pages/ConfigPage'
+import { accessCompany } from './lib/companies'
 import { fetchConfig } from './lib/config'
 import { ContractTemplatesPage } from './pages/ContractTemplatesPage'
 import { ContractTemplateFormPage } from './pages/ContractTemplateFormPage'
@@ -365,6 +366,23 @@ function App() {
     }
   }
 
+  // Entrar numa empresa pela listagem (Empresas): o servidor vincula o usuário se precisar e a
+  // sessão é recarregada para já trazer a empresa nova. O erro volta para a tela mostrar.
+  async function handleEnterCompany(peopleId: string) {
+    if (!session) return
+    const { companyId } = await accessCompany(session.token.token, peopleId)
+    const { companies } = await fetchMyCompanies(session.token.token)
+    const target = companies.find((item) => item.id === companyId)
+    if (!target) throw new Error('Empresa não encontrada na lista do usuário.')
+
+    const updatedSession: AuthSession = { ...session, user: { ...session.user, companies } }
+    saveSession(updatedSession)
+    setSession(updatedSession)
+    setPage('dashboard')
+    resetAllViews()
+    handleSelectCompany(target)
+  }
+
   // Junta mudanças na empresa em uso (passo a passo, plano contratado) e também na sessão.
   function patchActiveCompany(patch: Partial<AuthCompany>) {
     if (!session || !activeCompany) return
@@ -462,6 +480,7 @@ function App() {
         onCompanyChange={handleOnboardingResult}
         onFinish={(destination) => handleNavigate(pendingPlan ? 'subscription' : (destination ?? 'dashboard'))}
         onLogout={handleLogout}
+        onSwitchCompany={getUserCompanies(session).length > 1 ? handleSwitchCompany : undefined}
       />
     )
   } else if (session && activeCompany) {
@@ -826,6 +845,7 @@ function App() {
             onBack={() => handleNavigate('dashboard')}
             onCreate={companiesView.create}
             onEdit={(company) => companiesView.edit(company.id)}
+            onEnter={(company) => handleEnterCompany(company.id)}
           />
         )
     } else if (page === 'whatsapp-api') {

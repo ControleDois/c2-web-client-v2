@@ -1,4 +1,4 @@
-import { apiGet, apiPostForm, apiPutForm } from './api'
+import { apiGet, apiPost, apiPostForm, apiPutForm } from './api'
 
 export interface CompanyAddress {
   zip_code?: string
@@ -174,6 +174,12 @@ export function fetchCompaniesSummary(
 
 export function fetchCompany(token: string, id: string) {
   return apiGet<CompanyRecord>(`/company/${id}`, {}, token)
+}
+
+// Libera a entrada na empresa: se o administrador da matriz ainda não é vinculado a ela, o servidor vincula.
+// `id` é o do cadastro (People) da empresa; a resposta traz o id da empresa em si.
+export function accessCompany(token: string, id: string) {
+  return apiPost<{ companyId: string; linked: boolean }>(`/company/${id}/access`, {}, token)
 }
 
 export function fetchCertificateStatus(token: string, id: string) {
