@@ -53,6 +53,7 @@ export const NICHE_OPTIONS: NicheOption[] = [
   { type: 22, name: 'Chaveiro', text: 'Cadastro de clientes, produtos e serviços e venda rápida com o financeiro.' },
   { type: 14, name: 'Pizzaria', text: 'Mesas, comandas, cardápio digital e delivery.' },
   { type: 15, name: 'Lanchonete', text: 'Pedidos no balcão, mesas e delivery.' },
+  { type: 24, name: 'Açaí', text: 'Copos por tamanho, complementos, cardápio digital e delivery.' },
   { type: 16, name: 'Hamburgueria', text: 'Comandas, cardápio digital e delivery.' },
   { type: 17, name: 'Padaria', text: 'Venda rápida, produtos pesados e encomendas.' },
   { type: 8, name: 'Distribuidora de bebidas', text: 'Atacado e varejo, estoque e delivery.' },

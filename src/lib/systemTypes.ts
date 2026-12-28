@@ -23,6 +23,7 @@ export const SYSTEM_TYPE_LABELS: Record<number, string> = {
   21: 'Mercearia',
   22: 'Chaveiro',
   23: 'Contabilidade',
+  24: 'Açaí',
 }
 
 export const SYSTEM_TYPE_PROTECAO_VEICULAR = 1
@@ -39,10 +40,11 @@ export const SYSTEM_TYPE_VIDRACARIA = 20
 export const SYSTEM_TYPE_MERCEARIA = 21
 export const SYSTEM_TYPE_CHAVEIRO = 22
 export const SYSTEM_TYPE_CONTABILIDADE = 23
+export const SYSTEM_TYPE_ACAI = 24
 // Loja Online cobre qualquer nicho com delivery/cardápio próprio (inclui os
 // 4 nichos de comida - Pizzaria/Lanchonete ficavam de fora antes por omissão,
 // não por design; corrigido junto da criação de Hamburgeria/Padaria).
-export const SYSTEM_TYPES_LOJA_ONLINE = [8, 10, 12, 14, 15, 16, 17]
+export const SYSTEM_TYPES_LOJA_ONLINE = [8, 10, 12, 14, 15, 16, 17, 24]
 export const SYSTEM_TYPES_VISTORIAS = [6, 7, 9]
 
 export function isProtecaoVeicular(systemType?: number): boolean {
@@ -72,6 +74,11 @@ export function isPizzaria(systemType?: number): boolean {
 
 export function isLanchonete(systemType?: number): boolean {
   return systemType === SYSTEM_TYPE_LANCHONETE
+}
+
+// Açaiteria: segue o padrão da Lanchonete (menu, delivery, estoque, mesas e cardápio).
+export function isAcai(systemType?: number): boolean {
+  return systemType === SYSTEM_TYPE_ACAI
 }
 
 export function isHamburgueria(systemType?: number): boolean {
@@ -119,6 +126,7 @@ export function isNoVehicleNiche(systemType?: number): boolean {
   return (
     isPizzaria(systemType) ||
     isLanchonete(systemType) ||
+    isAcai(systemType) ||
     isHamburgueria(systemType) ||
     isPadaria(systemType) ||
     isSoftwareHouse(systemType) ||

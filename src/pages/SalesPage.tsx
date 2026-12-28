@@ -59,8 +59,8 @@ const STATUS_FILTERS = [
   { value: 'canceled', label: 'Canceladas' },
 ]
 
-// Pizzaria, lanchonete, hamburgueria e padaria: mesas e itens cancelados no PDV/garçom.
-const FOOD_SYSTEM_TYPES = [14, 15, 16, 17]
+// Pizzaria, lanchonete, hamburgueria, padaria e açaí: mesas e itens cancelados no PDV/garçom.
+const FOOD_SYSTEM_TYPES = [14, 15, 16, 17, 24]
 const CANCELED_FILTER = 'canceled'
 
 export function SalesPage({ session, company, pdvUrl, onCreate, onEdit }: SalesPageProps) {
