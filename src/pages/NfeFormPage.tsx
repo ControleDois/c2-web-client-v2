@@ -128,6 +128,11 @@ function parseAmount(value: string): number {
   return Number.isNaN(num) ? 0 : num
 }
 
+// A NF-e aceita até 4 casas decimais na quantidade.
+function limitQuantity(text: string): string {
+  return text.replace(/[^\d.,]/g, '').replace(/([.,]\d{4})\d+$/, '$1')
+}
+
 function productTotal(item: ProductEntry): number {
   return unitPriceTotal(parseAmount(item.amount), parseAmount(item.costValue))
 }
@@ -597,8 +602,8 @@ export function NfeFormPage({ session, company, nfeId, onBack, onSaved }: NfeFor
                         placeholder="Qtd."
                         title="Quantidade"
                         value={item.amount}
-                        onChange={(event) => handleUpdateProduct(item.tempId, { amount: event.target.value.replace(/[^\d.,]/g, '') })}
-                        className="w-16 flex-none rounded-lg bg-[var(--surface)] px-3 py-2 text-right text-[13px] text-[var(--ink)] ring-1 ring-transparent focus:outline-none focus:ring-[var(--blue-300)]"
+                        onChange={(event) => handleUpdateProduct(item.tempId, { amount: limitQuantity(event.target.value) })}
+                        className="w-20 flex-none rounded-lg bg-[var(--surface)] px-3 py-2 text-right text-[13px] text-[var(--ink)] ring-1 ring-transparent focus:outline-none focus:ring-[var(--blue-300)]"
                       />
                       <UnitPriceInput
                         placeholder="Vl. unit."

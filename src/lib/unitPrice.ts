@@ -73,10 +73,11 @@ export function hasExtraDecimals(value: number): boolean {
   return Math.abs(value * 100 - Math.round(value * 100)) > 1e-6
 }
 
-// Mesma conta do servidor: com mais de 2 casas, o item fecha em centavos.
+// Mesma conta do servidor: com mais de 2 casas no unitário (ou 3 na quantidade), o item fecha em centavos.
 export function unitPriceTotal(amount: number, unitValue: number): number {
   const total = amount * unitValue
-  return hasExtraDecimals(unitValue) ? Math.round((total + Number.EPSILON) * 100) / 100 : total
+  const extraQuantity = Math.abs(amount * 1000 - Math.round(amount * 1000)) > 1e-6
+  return hasExtraDecimals(unitValue) || extraQuantity ? Math.round((total + Number.EPSILON) * 100) / 100 : total
 }
 
 export function maskedUnitPrice(value: string | null | undefined): string {
