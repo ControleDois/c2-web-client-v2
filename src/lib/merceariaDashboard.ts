@@ -2,8 +2,8 @@ import { apiGet } from './api'
 
 export type MerceariaPeriod = 'today' | '7d' | 'month' | 'custom'
 
-// Canal da venda: mesa, delivery (PDV, cardápio/app próprio), iFood ou balcão (venda rápida).
-export type SaleChannel = 'table' | 'delivery' | 'ifood' | 'counter'
+// Canal da venda: mesa, delivery (PDV, cardápio/app próprio), iFood, 99Food ou balcão (venda rápida).
+export type SaleChannel = 'table' | 'delivery' | 'ifood' | '99food' | 'counter'
 
 export interface MerceariaDashboard {
   period: MerceariaPeriod

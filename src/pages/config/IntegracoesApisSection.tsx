@@ -5,6 +5,7 @@ import { testIfoodCredentials, type IfoodCredentialsCheck } from '../../lib/ifoo
 import { SectionCard } from '../../components/SectionCard'
 import { TextField } from '../../components/form/TextField'
 import { KeyIcon } from '../../components/icons'
+import { NnfoodCredentialsCard } from './NnfoodCredentialsCard'
 import type { AuthSession, AuthCompany } from '../../lib/auth'
 
 interface IntegracoesApisSectionProps {
@@ -168,6 +169,8 @@ export function IntegracoesApisSection({ value, onChange, session, company }: In
           </p>
         </div>
       </SectionCard>
+
+      <NnfoodCredentialsCard value={value} onChange={onChange} session={session} company={company} />
 
       <SectionCard title="Cora (parceria)" subtitle="Aplicativo parceiro da Controle Dois na Cora, usado por todas as empresas">
         <div className="flex flex-col gap-4">

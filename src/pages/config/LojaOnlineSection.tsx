@@ -3,6 +3,7 @@ import type { ConfigPayload, ShopOpeningHour, ShopPayload } from '../../lib/conf
 import { TextField } from '../../components/form/TextField'
 import { SectionCard } from '../../components/SectionCard'
 import { IfoodMerchantCard } from './IfoodMerchantCard'
+import { NnfoodStoreCard } from './NnfoodStoreCard'
 import { ShopCatalogCard } from './ShopCatalogCard'
 import type { AuthSession, AuthCompany } from '../../lib/auth'
 import { LinkIcon, TagIcon, PaperclipIcon, TrashIcon, PlusIcon, CheckCircleIcon } from '../../components/icons'
@@ -398,6 +399,10 @@ export function LojaOnlineSection({ value, onChange, session, company }: LojaOnl
 
       <SectionCard title="iFood" subtitle="Conecte a loja ao app do iFood, importe o cardápio e sincronize">
         <IfoodMerchantCard session={session} company={company} />
+      </SectionCard>
+
+      <SectionCard title="99Food" subtitle="Conecte a loja para os pedidos da 99Food caírem no delivery">
+        <NnfoodStoreCard session={session} company={company} />
       </SectionCard>
     </div>
   )

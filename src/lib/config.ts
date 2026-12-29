@@ -281,6 +281,14 @@ export interface ConfigRecord {
   ifood_test_client_secret?: string | null
   ifood_use_test?: boolean | null
 
+  // 99Food — aplicativo único da Controle Dois, só na config da empresa matriz
+  nnfood_app_id?: string | null
+  nnfood_app_secret?: string | null
+  nnfood_test_app_id?: string | null
+  nnfood_test_app_secret?: string | null
+  nnfood_use_test?: boolean | null
+  nnfood_webhook_enabled?: boolean | null
+
   // Controle de Ponto - disponível pra qualquer nicho
   time_clock_enabled?: boolean
   // Verba de alimentação em viagem (app do colaborador + aprovação do financeiro)
@@ -589,6 +597,13 @@ export interface ConfigPayload {
   ifood_test_client_id?: string
   ifood_test_client_secret?: string
   ifood_use_test?: boolean
+
+  nnfood_app_id?: string
+  nnfood_app_secret?: string
+  nnfood_test_app_id?: string
+  nnfood_test_app_secret?: string
+  nnfood_use_test?: boolean
+  nnfood_webhook_enabled?: boolean
 
   time_clock_enabled?: boolean
   // Verba de alimentação em viagem (app do colaborador + aprovação do financeiro)

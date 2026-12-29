@@ -31,6 +31,7 @@ const CHANNEL_COLORS: Record<SaleChannel, string> = {
   table: 'var(--blue-500)',
   delivery: 'var(--green-600)',
   ifood: 'var(--red-500)',
+  '99food': 'var(--ink-soft)',
   counter: 'var(--amber-500)',
 }
 

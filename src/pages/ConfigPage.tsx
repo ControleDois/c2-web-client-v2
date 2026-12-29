@@ -240,6 +240,13 @@ function buildConfigPayload(companyId: string, config: ConfigRecord | null): Con
     ifood_test_client_secret: config?.ifood_test_client_secret ?? undefined,
     ifood_use_test: config?.ifood_use_test ?? false,
 
+    nnfood_app_id: config?.nnfood_app_id ?? undefined,
+    nnfood_app_secret: config?.nnfood_app_secret ?? undefined,
+    nnfood_test_app_id: config?.nnfood_test_app_id ?? undefined,
+    nnfood_test_app_secret: config?.nnfood_test_app_secret ?? undefined,
+    nnfood_use_test: config?.nnfood_use_test ?? false,
+    nnfood_webhook_enabled: config?.nnfood_webhook_enabled ?? false,
+
     time_clock_enabled: config?.time_clock_enabled ?? false,
     meal_allowance_enabled: config?.meal_allowance_enabled ?? false,
     meal_allowance_daily_value: config?.meal_allowance_daily_value !== undefined ? Number(config.meal_allowance_daily_value) : 0,
