@@ -356,7 +356,12 @@ export function NfeTaxationFormPage({ session, company, taxationId, onBack }: Nf
 
           {selectedProfile === 'resale' ? (
             <SectionCard title="Regra para Cliente Revenda" subtitle="Usada quando o destinatário é revendedor (tem inscrição estadual)">
-              <NfeTaxationRuleProfileFields value={resale} onChange={(patch) => setResale((prev) => ({ ...prev, ...patch }))} />
+              <NfeTaxationRuleProfileFields
+                key="resale"
+                token={session.token.token}
+                value={resale}
+                onChange={(patch) => setResale((prev) => ({ ...prev, ...patch }))}
+              />
             </SectionCard>
           ) : (
             <SectionCard
@@ -364,6 +369,8 @@ export function NfeTaxationFormPage({ session, company, taxationId, onBack }: Nf
               subtitle="Usada quando o destinatário é consumidor final (sem inscrição estadual)"
             >
               <NfeTaxationRuleProfileFields
+                key="finalConsumer"
+                token={session.token.token}
                 value={finalConsumer}
                 onChange={(patch) => setFinalConsumer((prev) => ({ ...prev, ...patch }))}
               />

@@ -6,9 +6,11 @@ import {
   NFE_IPI_SITUACAO_OPTIONS,
   type NfeTaxationRuleProfile,
 } from '../lib/nfeTaxations'
+import { IbsCbsClassField } from './form/IbsCbsClassField'
 import { Select } from './form/Select'
 
 interface NfeTaxationRuleProfileFieldsProps {
+  token: string
   value: NfeTaxationRuleProfile
   onChange: (patch: Partial<NfeTaxationRuleProfile>) => void
 }
@@ -96,7 +98,7 @@ function CheckboxInput({
 // Os campos de cada tributo (ICMS/PIS/COFINS/IPI) são os mesmos nos dois
 // perfis (Revenda/Consumidor Final) — confirmado direto nos models do
 // backend (NfeTaxationRuleResale/NfeTaxationRuleFinalConsumer).
-export function NfeTaxationRuleProfileFields({ value, onChange }: NfeTaxationRuleProfileFieldsProps) {
+export function NfeTaxationRuleProfileFields({ token, value, onChange }: NfeTaxationRuleProfileFieldsProps) {
   return (
     <div className="flex flex-col gap-5">
       <div>
@@ -235,6 +237,23 @@ export function NfeTaxationRuleProfileFields({ value, onChange }: NfeTaxationRul
             onChange={(v) => onChange({ ipi_adiciona_outras_despesas: v })}
           />
         </div>
+      </div>
+
+      <div>
+        <h4 className="mb-2 text-[12px] font-bold uppercase tracking-wide text-[var(--ink-soft)]">
+          IBS e CBS <span className="font-normal normal-case text-[var(--muted)]">(só para empresa do Regime Normal)</span>
+        </h4>
+        <IbsCbsClassField
+          token={token}
+          value={value.ibs_cbs_classificacao_tributaria}
+          onChange={(code) => onChange({ ibs_cbs_classificacao_tributaria: code })}
+          documents={['nfe', 'nfce']}
+          placeholder="000001 - Tributação integral. Busque outra pelo código ou pela descrição…"
+        />
+        <p className="mt-2 text-[12px] text-[var(--muted)]">
+          Em branco, o produto sai com alíquota cheia. Cesta básica, medicamentos, higiene, bares e restaurantes e outros
+          têm redução: confirme a classificação com a contabilidade. As alíquotas do ano são calculadas pelo sistema.
+        </p>
       </div>
 
       <div>

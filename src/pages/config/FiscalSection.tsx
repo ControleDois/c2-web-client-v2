@@ -4,6 +4,7 @@ import { fetchNfeNatureOperations, type NfeNatureOperationRecord } from '../../l
 import { SectionCard } from '../../components/SectionCard'
 import { TextField } from '../../components/form/TextField'
 import { CopyValueButton } from '../../components/form/CopyValueButton'
+import { IbsCbsClassField } from '../../components/form/IbsCbsClassField'
 import { SelectField } from '../../components/form/SelectField'
 import { SearchSelectField } from '../../components/form/SearchSelectField'
 import { LinkIcon, KeyIcon, TagIcon } from '../../components/icons'
@@ -406,6 +407,53 @@ export function FiscalSection({ value, onChange, config, session, company }: Fis
                 </div>
                 {value.nfse_codigo_tributacao_nacional && value.nfse_codigo_tributacao_nacional.length !== 6 && (
                   <p className="mt-2 text-[12px] font-semibold text-[var(--red-500)]">O código nacional tem 6 dígitos.</p>
+                )}
+              </div>
+
+              <div className="mt-2 rounded-xl border border-[var(--border)] p-3.5">
+                <p className="text-[13px] font-semibold text-[var(--ink)]">IBS e CBS padrão da empresa</p>
+                <p className="mb-3 text-[12px] text-[var(--muted)]">
+                  Só para empresa do Regime Normal. A nota leva o IBS e a CBS quando o NBS e o indicador da operação estão
+                  preenchidos; peça os dois à contabilidade.
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <TextField
+                    label="Código NBS do serviço"
+                    icon={<TagIcon className="h-4 w-4" />}
+                    placeholder="9 dígitos"
+                    inputMode="numeric"
+                    maxLength={9}
+                    value={value.nfse_codigo_nbs ?? ''}
+                    onChange={(event) =>
+                      onChange({ nfse_codigo_nbs: event.target.value.replace(/\D/g, '').slice(0, 9) || null })
+                    }
+                  />
+                  <TextField
+                    label="Indicador da operação (cIndOp)"
+                    icon={<TagIcon className="h-4 w-4" />}
+                    placeholder="6 dígitos"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={value.nfse_codigo_indicador_operacao ?? ''}
+                    onChange={(event) =>
+                      onChange({ nfse_codigo_indicador_operacao: event.target.value.replace(/\D/g, '').slice(0, 6) || null })
+                    }
+                  />
+                  <div className="sm:col-span-2">
+                    <IbsCbsClassField
+                      token={session.token.token}
+                      value={value.nfse_ibs_cbs_classificacao_tributaria}
+                      onChange={(code) => onChange({ nfse_ibs_cbs_classificacao_tributaria: code })}
+                      documents={['nfse']}
+                      placeholder="000001 - Tributação integral. Busque outra pelo código ou pela descrição…"
+                    />
+                  </div>
+                </div>
+                {((value.nfse_codigo_nbs && value.nfse_codigo_nbs.length !== 9) ||
+                  (value.nfse_codigo_indicador_operacao && value.nfse_codigo_indicador_operacao.length !== 6)) && (
+                  <p className="mt-2 text-[12px] font-semibold text-[var(--red-500)]">
+                    O NBS tem 9 dígitos e o indicador da operação tem 6.
+                  </p>
                 )}
               </div>
             </>

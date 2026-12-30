@@ -8,6 +8,7 @@ import {
 } from '../lib/nfeNatureOperations'
 import { ApiError } from '../lib/api'
 import { TextField } from '../components/form/TextField'
+import { IbsCbsClassField } from '../components/form/IbsCbsClassField'
 import { SelectField } from '../components/form/SelectField'
 import { TagIcon, ChevronLeftIcon } from '../components/icons'
 import type { AuthSession, AuthCompany } from '../lib/auth'
@@ -37,6 +38,7 @@ export function NfeNatureOperationFormPage({
   const [finality, setFinality] = useState(1)
   const [cfopState, setCfopState] = useState('')
   const [cfopInterstate, setCfopInterstate] = useState('')
+  const [ibsCbsClass, setIbsCbsClass] = useState<string | null>(null)
 
   useEffect(() => {
     if (!natureOperationId) return
@@ -51,6 +53,7 @@ export function NfeNatureOperationFormPage({
         setFinality(item.finality ?? 1)
         setCfopState(item.cfop_state ?? '')
         setCfopInterstate(item.cfop_interstate ?? '')
+        setIbsCbsClass(item.ibs_cbs_classificacao_tributaria ?? null)
       })
       .catch((err) => {
         if (cancelled) return
@@ -80,6 +83,7 @@ export function NfeNatureOperationFormPage({
       finality,
       cfop_state: cfopState.trim(),
       cfop_interstate: cfopInterstate.trim(),
+      ibs_cbs_classificacao_tributaria: ibsCbsClass,
     }
 
     setSubmitting(true)
@@ -162,6 +166,19 @@ export function NfeNatureOperationFormPage({
                 value={cfopInterstate}
                 onChange={(event) => setCfopInterstate(event.target.value)}
               />
+              <div className="sm:col-span-2 xl:col-span-3">
+                <IbsCbsClassField
+                  token={session.token.token}
+                  value={ibsCbsClass}
+                  onChange={setIbsCbsClass}
+                  documents={['nfe', 'nfce']}
+                  placeholder="Em branco, vale a classificação de cada produto"
+                />
+                <p className="mt-2 text-[12px] text-[var(--muted)]">
+                  Preencha só quando a operação não é venda: remessa, transferência, bonificação ou exportação. Vale para a
+                  nota inteira, no lugar da classificação do produto, em empresa do Regime Normal.
+                </p>
+              </div>
             </div>
           </div>
 

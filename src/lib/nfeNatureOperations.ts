@@ -7,6 +7,7 @@ export interface NfeNatureOperationRecord {
   finality: number
   cfop_state: string
   cfop_interstate: string
+  ibs_cbs_classificacao_tributaria?: string | null
 }
 
 export interface NfeNatureOperationPayload {
@@ -15,6 +16,7 @@ export interface NfeNatureOperationPayload {
   finality: number
   cfop_state: string
   cfop_interstate: string
+  ibs_cbs_classificacao_tributaria?: string | null
 }
 
 export const NFE_NATURE_OPERATION_FINALITY_LABELS: Record<number, string> = {

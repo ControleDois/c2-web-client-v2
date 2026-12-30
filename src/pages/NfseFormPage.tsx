@@ -7,6 +7,7 @@ import { fetchPeople, fetchPerson, type PersonRecord } from '../lib/people'
 import { ApiError } from '../lib/api'
 import { SearchSelectField } from '../components/form/SearchSelectField'
 import { useQuickPerson } from '../hooks/useQuickPerson'
+import { IbsCbsClassField } from '../components/form/IbsCbsClassField'
 import { TextField } from '../components/form/TextField'
 import { ChevronLeftIcon, FileTextIcon, WalletIcon } from '../components/icons'
 import type { AuthSession, AuthCompany } from '../lib/auth'
@@ -50,6 +51,9 @@ export function NfseFormPage({ session, company, nfseId, onBack, onSaved }: Nfse
   const [descontoIncondicionado, setDescontoIncondicionado] = useState('')
   const [descontoCondicionado, setDescontoCondicionado] = useState('')
   const [codigoTributacaoNacionalIss, setCodigoTributacaoNacionalIss] = useState('')
+  const [codigoNbs, setCodigoNbs] = useState('')
+  const [codigoIndicadorOperacao, setCodigoIndicadorOperacao] = useState('')
+  const [ibsCbsClass, setIbsCbsClass] = useState<string | null>(null)
   const [dataCompetencia, setDataCompetencia] = useState(todayISO())
   const [pedidoCompra, setPedidoCompra] = useState('')
   const [informacoesComplementares, setInformacoesComplementares] = useState('')
@@ -83,6 +87,9 @@ export function NfseFormPage({ session, company, nfseId, onBack, onSaved }: Nfse
         setDescontoIncondicionado(nfse.desconto_incondicionado ? String(nfse.desconto_incondicionado) : '')
         setDescontoCondicionado(nfse.desconto_condicionado ? String(nfse.desconto_condicionado) : '')
         setCodigoTributacaoNacionalIss(nfse.codigo_tributacao_nacional_iss ?? '')
+        setCodigoNbs(nfse.codigo_nbs ?? '')
+        setCodigoIndicadorOperacao(nfse.codigo_indicador_operacao ?? '')
+        setIbsCbsClass(nfse.ibs_cbs_classificacao_tributaria ?? null)
         setDataCompetencia(nfse.data_competencia ? nfse.data_competencia.slice(0, 10) : todayISO())
         setPedidoCompra(nfse.pedido_compra ?? '')
         setInformacoesComplementares(nfse.informacoes_complementares ?? '')
@@ -135,6 +142,11 @@ export function NfseFormPage({ session, company, nfseId, onBack, onSaved }: Nfse
       return
     }
 
+    if ((codigoNbs && codigoNbs.length !== 9) || (codigoIndicadorOperacao && codigoIndicadorOperacao.length !== 6)) {
+      setError('O código NBS tem 9 dígitos e o indicador da operação tem 6.')
+      return
+    }
+
     setSubmitting(true)
     try {
       const document = onlyNumbers(person.document)
@@ -157,6 +169,9 @@ export function NfseFormPage({ session, company, nfseId, onBack, onSaved }: Nfse
         emailTomador: person.email || undefined,
         dataCompetencia,
         codigoTributacaoNacionalIss,
+        codigoNbs: codigoNbs || null,
+        codigoIndicadorOperacao: codigoIndicadorOperacao || null,
+        ibsCbsClassificacaoTributaria: ibsCbsClass,
         descricaoServico: descricaoServico.trim(),
         pedidoCompra: pedidoCompra.trim() || undefined,
         informacoesComplementares: informacoesComplementares.trim() || undefined,
@@ -360,6 +375,40 @@ export function NfseFormPage({ session, company, nfseId, onBack, onSaved }: Nfse
                 className="w-full resize-none rounded-xl bg-[var(--page)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] ring-1 ring-transparent transition focus:outline-none focus:ring-[var(--blue-300)]"
               />
             </label>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+            <h2 className="text-[14px] font-bold text-[var(--ink)]">IBS e CBS</h2>
+            <p className="mb-4 mt-1 text-[12px] text-[var(--muted)]">
+              Só para empresa do Regime Normal. Em branco, vale o padrão de Configurações &gt; Fiscal &gt; NFS-e.
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                label="Código NBS do serviço"
+                icon={<FileTextIcon className="h-4 w-4" />}
+                placeholder="9 dígitos"
+                inputMode="numeric"
+                value={codigoNbs}
+                onChange={(event) => setCodigoNbs(event.target.value.replace(/\D/g, '').slice(0, 9))}
+              />
+              <TextField
+                label="Indicador da operação (cIndOp)"
+                icon={<FileTextIcon className="h-4 w-4" />}
+                placeholder="6 dígitos"
+                inputMode="numeric"
+                value={codigoIndicadorOperacao}
+                onChange={(event) => setCodigoIndicadorOperacao(event.target.value.replace(/\D/g, '').slice(0, 6))}
+              />
+              <div className="sm:col-span-2">
+                <IbsCbsClassField
+                  token={session.token.token}
+                  value={ibsCbsClass}
+                  onChange={setIbsCbsClass}
+                  documents={['nfse']}
+                  placeholder="Busque pelo código ou pela descrição…"
+                />
+              </div>
+            </div>
           </div>
 
           {error && (
