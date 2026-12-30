@@ -73,6 +73,7 @@ import { PrintersPage } from './pages/PrintersPage'
 import { AppReleasesPage } from './pages/AppReleasesPage'
 import { IfoodApiLogsPage } from './pages/IfoodApiLogsPage'
 import { AiUsagePage } from './pages/AiUsagePage'
+import { FiscalApiAccountsPage } from './pages/FiscalApiAccountsPage'
 import { SalesAgentsPage } from './pages/SalesAgentsPage'
 import { FinancialGoalsPage } from './pages/FinancialGoalsPage'
 import { MealAllowancePage } from './pages/MealAllowancePage'
@@ -1026,6 +1027,8 @@ function App() {
       pageContent = <IfoodApiLogsPage session={session} />
     } else if (page === 'ai-usage') {
       pageContent = <AiUsagePage session={session} />
+    } else if (page === 'fiscal-api-accounts') {
+      pageContent = <FiscalApiAccountsPage session={session} />
     } else if (page === 'sales-agents') {
       pageContent = <SalesAgentsPage session={session} />
     } else if (page === 'meal-allowance') {
