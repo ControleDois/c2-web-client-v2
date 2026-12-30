@@ -230,6 +230,8 @@ export function CompanyFormPage({ session, companyId, onBack, onSaved, embedded 
       if (result.city) setCity(result.city)
       if (result.state) setState(result.state)
       if (result.codeIbge) setCodeIbge(result.codeIbge)
+      // O CRT 2 (Simples acima do sublimite) também consta como Simples na Receita.
+      setCrt((current) => (current === 2 && result.crt === 1 ? 2 : (result.crt ?? current)))
     } catch {
       setCnpjMessage('Não foi possível encontrar o CNPJ.')
     } finally {

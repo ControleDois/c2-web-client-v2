@@ -5,6 +5,7 @@ import { getCached, setCached } from '../lib/cache'
 import { useRowSelection } from '../hooks/useRowSelection'
 import { SearchIcon, PlusIcon, PencilIcon, TrashIcon } from '../components/icons'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { TaxDiscoveryPanel } from '../components/TaxDiscoveryPanel'
 import type { AuthSession, AuthCompany } from '../lib/auth'
 
 interface NfeTaxationsPageProps {
@@ -118,6 +119,8 @@ export function NfeTaxationsPage({ session, company, onCreate, onEdit }: NfeTaxa
           Nova tributação
         </button>
       </div>
+
+      <TaxDiscoveryPanel key={company.id} token={session.token.token} companyId={company.id} onApplied={silentReload} />
 
       <div className="flex min-w-[240px] items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
         <SearchIcon className="h-4 w-4 flex-none text-[var(--muted)]" />
