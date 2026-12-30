@@ -130,6 +130,9 @@ function buildConfigPayload(companyId: string, config: ConfigRecord | null): Con
     nfse_codigo_tributacao_nacional: config?.nfse_codigo_tributacao_nacional ?? null,
     nfse_codigo_tributacao_municipal: config?.nfse_codigo_tributacao_municipal ?? null,
     nfse_aliquota_iss: config?.nfse_aliquota_iss ?? null,
+    nfse_codigo_nbs: config?.nfse_codigo_nbs ?? null,
+    nfse_codigo_indicador_operacao: config?.nfse_codigo_indicador_operacao ?? null,
+    nfse_ibs_cbs_classificacao_tributaria: config?.nfse_ibs_cbs_classificacao_tributaria ?? null,
 
     multa_modalidade: config?.multa_modalidade ?? undefined,
     multa_valor: config?.multa_valor ?? undefined,

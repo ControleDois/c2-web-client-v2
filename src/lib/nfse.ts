@@ -33,6 +33,9 @@ export interface NfseRecord {
   desconto_incondicionado?: number
   desconto_condicionado?: number
   codigo_tributacao_nacional_iss?: string | null
+  codigo_nbs?: string | null
+  codigo_indicador_operacao?: string | null
+  ibs_cbs_classificacao_tributaria?: string | null
   razao_social_tomador?: string | null
   cnpj_tomador?: string | null
   cpf_tomador?: string | null
@@ -162,6 +165,9 @@ export interface NfsePayload {
   codigoMunicipioPrestacao?: number
   codigoTributacaoNacionalIss?: string
   codigoTributacaoMunicipalIss?: string | null
+  codigoNbs?: string | null
+  codigoIndicadorOperacao?: string | null
+  ibsCbsClassificacaoTributaria?: string | null
   descricaoServico: string
   pedidoCompra?: string
   informacoesComplementares?: string

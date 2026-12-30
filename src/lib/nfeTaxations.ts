@@ -34,6 +34,7 @@ export interface NfeTaxationRuleProfile {
   ipi_adiciona_outras_despesas?: boolean
   ipi_situacao_tributaria?: string | null
   ipi_aliquota?: number | null
+  ibs_cbs_classificacao_tributaria?: string | null
   informacoes_nfe?: string | null
   informacoes_ibpt?: boolean
 }
@@ -142,6 +143,7 @@ export function emptyTaxationRuleProfile(): NfeTaxationRuleProfile {
     ipi_adiciona_outras_despesas: false,
     ipi_situacao_tributaria: '',
     ipi_aliquota: undefined,
+    ibs_cbs_classificacao_tributaria: null,
     informacoes_nfe: '',
     informacoes_ibpt: false,
   }
