@@ -12,6 +12,7 @@ export interface CnpjLookupResult {
   state: string
   codeIbge: string
   birth: string
+  crt: number | null
 }
 
 export async function fetchCnpjData(cnpj: string): Promise<CnpjLookupResult> {
@@ -24,6 +25,7 @@ export async function fetchCnpjData(cnpj: string): Promise<CnpjLookupResult> {
 
   const data = await response.json()
   const est = data.estabelecimento ?? {}
+  const opted = (value: unknown) => String(value ?? '').toLowerCase() === 'sim'
   const activityStart = String(est.data_inicio_atividade ?? '').replace(/\D/g, '')
 
   return {
@@ -43,5 +45,8 @@ export async function fetchCnpjData(cnpj: string): Promise<CnpjLookupResult> {
       activityStart.length === 8
         ? `${activityStart.slice(0, 4)}-${activityStart.slice(4, 6)}-${activityStart.slice(6, 8)}`
         : '',
+    // Código de regime tributário da nota: 4 MEI, 1 Simples Nacional, 3 Regime Normal. Vazio quando a
+    // consulta não traz a situação no Simples.
+    crt: !('simples' in data) ? null : opted(data.simples?.mei) ? 4 : opted(data.simples?.simples) ? 1 : 3,
   }
 }
