@@ -50,6 +50,7 @@ interface HeaderProps {
       | 'app-releases'
       | 'ifood-api-logs'
       | 'ai-usage'
+      | 'fiscal-api-accounts'
       | 'sales-agents'
       | 'whatsapp-status'
       | 'financial-goals'
@@ -446,6 +447,17 @@ export function Header({
                 >
                   <CoinIcon className="h-4 w-4 flex-none text-[var(--muted)]" />
                   Consumo de IA
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserMenuOpen(false)
+                    onNavigate('fiscal-api-accounts')
+                  }}
+                  className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13px] font-semibold text-[var(--ink)] hover:bg-[var(--page)]"
+                >
+                  <FileTextIcon className="h-4 w-4 flex-none text-[var(--muted)]" />
+                  Contas da API de notas
                 </button>
                 <button
                   type="button"
