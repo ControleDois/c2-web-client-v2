@@ -116,6 +116,7 @@ import { CompanyGroupsPage } from './pages/CompanyGroupsPage'
 import { CompanyGroupFormPage } from './pages/CompanyGroupFormPage'
 import { LicensesPage } from './pages/LicensesPage'
 import { LicenseNotice } from './components/LicenseNotice'
+import { AnnualPromotionNotice } from './components/AnnualPromotionNotice'
 import { LicenseFormPage } from './pages/LicenseFormPage'
 import { AuditLogsPage } from './pages/AuditLogsPage'
 import { VehicleInspectionsPage } from './pages/VehicleInspectionsPage'
@@ -420,6 +421,10 @@ function App() {
     })
   }
 
+  function handlePromotionPaid(licenseExpiresAt: string | null) {
+    patchActiveCompany({ license_status: 'active', license_expires_at: licenseExpiresAt })
+  }
+
   // Quem já tem conta e chegou do site escolhendo um plano vai direto para a compra (depois do assistente, se ainda faltar).
   useEffect(() => {
     if (!session || !activeCompany || !pendingPlan) return
@@ -457,6 +462,13 @@ function App() {
     content = (
       <div className="min-h-svh bg-[var(--page)]">
         <LicenseNotice session={session} company={activeCompany} />
+        <AnnualPromotionNotice
+          key={activeCompany.id}
+          session={session}
+          company={activeCompany}
+          reopenMinutes={60}
+          onPaid={handlePromotionPaid}
+        />
         <LicenseBlockedPage
           session={session}
           company={activeCompany}
@@ -1408,6 +1420,13 @@ function App() {
       >
         <TrialBanner company={activeCompany} onOpenPlans={() => handleNavigate('subscription')} />
         <LicenseNotice session={session} company={activeCompany} />
+        <AnnualPromotionNotice
+          key={activeCompany.id}
+          session={session}
+          company={activeCompany}
+          reopenMinutes={60}
+          onPaid={handlePromotionPaid}
+        />
         {page === 'dashboard' && <SetupChecklist session={session} company={activeCompany} onNavigate={handleNavigate} />}
         {pageContent}
       </AppShell>
