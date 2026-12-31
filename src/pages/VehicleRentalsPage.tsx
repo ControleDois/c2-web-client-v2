@@ -225,7 +225,7 @@ export function VehicleRentalsPage({ session, company, onCreate, onEdit }: Vehic
 
   useEffect(() => {
     if (!feedback) return
-    const timeout = setTimeout(() => setFeedback(null), 3200)
+    const timeout = setTimeout(() => setFeedback(null), feedback.tone === 'error' ? 10000 : 3200)
     return () => clearTimeout(timeout)
   }, [feedback])
 
@@ -960,8 +960,8 @@ export function VehicleRentalsPage({ session, company, onCreate, onEdit }: Vehic
         company={company}
         sale={sendContractSale}
         onClose={() => setSendContractSale(null)}
-        onSent={(message) => {
-          setFeedback({ tone: 'success', message })
+        onSent={(message, tone = 'success') => {
+          setFeedback({ tone, message })
           reload()
         }}
       />

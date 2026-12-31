@@ -14,7 +14,7 @@ interface SaleSendContractModalProps {
   company: AuthCompany
   sale: SaleRecord | null
   onClose: () => void
-  onSent: (message: string) => void
+  onSent: (message: string, tone?: 'success' | 'error') => void
 }
 
 export function SaleSendContractModal({
@@ -108,13 +108,15 @@ export function SaleSendContractModal({
         useAutentique,
       })
       if (result.whatsappError) {
-        onSent(`Contrato gerado, mas o WhatsApp falhou: ${result.whatsappError}`)
+        onSent(`Contrato gerado, mas o WhatsApp falhou: ${result.whatsappError}`, 'error')
+      } else if (result.linkMissingReason) {
+        onSent(`Só o PDF foi para o WhatsApp, sem link de assinatura. ${result.linkMissingReason}`, 'error')
       } else {
         onSent(
           useAutentique
             ? hasLink
               ? 'O novo contrato foi colocado na fila do WhatsApp.'
-              : 'O contrato foi colocado na fila do WhatsApp (com link de assinatura, se o Autentique estiver configurado).'
+              : 'O contrato com o link de assinatura foi colocado na fila do WhatsApp.'
             : 'O arquivo do contrato foi colocado na fila do WhatsApp, sem assinatura digital.'
         )
       }
@@ -158,7 +160,7 @@ export function SaleSendContractModal({
             <p className="mt-1 text-[12.5px] text-[var(--ink-soft)]">
               {hasLink
                 ? 'Reenvie o link já gerado ou gere um novo contrato.'
-                : 'Sem link do Autentique, o WhatsApp enviará o arquivo do contrato em PDF.'}
+                : 'O cliente recebe o link de assinatura no WhatsApp. Sem assinatura digital, vai o arquivo em PDF.'}
             </p>
           </div>
           <button
@@ -174,7 +176,7 @@ export function SaleSendContractModal({
 
         {hasLink && (
           <div className="mt-4 rounded-xl bg-[var(--green-100)] p-3.5">
-            <p className="text-[13px] font-bold text-[var(--green-600)]">Contrato já gerado no Autentique</p>
+            <p className="text-[13px] font-bold text-[var(--green-600)]">Contrato já gerado — link de assinatura</p>
             <p className="mt-1 text-[11.5px] break-all text-[var(--green-600)]">{getContractLink(sale)}</p>
           </div>
         )}
@@ -246,11 +248,11 @@ export function SaleSendContractModal({
           />
           <span>
             <span className="block text-[13px] font-semibold text-[var(--ink)]">
-              Enviar para assinatura digital (Autentique)
+              Enviar para assinatura digital
             </span>
             <span className="mt-0.5 block text-[11.5px] text-[var(--ink-soft)]">
               Desmarque se o cliente não usa assinatura digital — o contrato vai só como
-              arquivo PDF pelo WhatsApp, sem passar pelo Autentique.
+              arquivo PDF pelo WhatsApp, sem link.
             </span>
           </span>
         </label>
@@ -283,7 +285,7 @@ export function SaleSendContractModal({
             className="flex items-center gap-2 rounded-xl bg-[var(--blue-500)] px-4 py-2 text-[13.5px] font-bold text-white transition hover:bg-[var(--blue-700)] disabled:opacity-60"
           >
             <WhatsappIcon className="h-4 w-4" />
-            {sending ? 'Enviando…' : hasLink ? 'Gerar novo contrato' : 'Enviar arquivo'}
+            {sending ? 'Enviando…' : hasLink ? 'Gerar novo contrato' : 'Enviar contrato'}
           </button>
         </div>
       </div>

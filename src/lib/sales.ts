@@ -162,7 +162,13 @@ export interface SaleRecord {
   autentique_public_id?: string | null
   autentique_short_link?: string | null
   // has_next_period: aluguel que já foi renovado (existe período seguinte do mesmo veículo e cliente)
-  meta?: { contract_sent?: boolean; contract_signed?: boolean; has_next_period?: boolean }
+  // contract_link: link de assinatura do último contrato do aluguel (null = o último envio foi só o PDF)
+  meta?: {
+    contract_sent?: boolean
+    contract_signed?: boolean
+    has_next_period?: boolean
+    contract_link?: string | null
+  }
 }
 
 export interface SaleProductRecord {
@@ -440,6 +446,7 @@ export function printSaleQuitacao(token: string, id: string) {
 }
 
 export function getContractLink(sale: SaleRecord): string {
+  if (sale.meta?.contract_link !== undefined) return sale.meta.contract_link || ''
   return sale.autentique_short_link || ''
 }
 
@@ -451,6 +458,8 @@ export function sendSaleContract(
   return apiPost<{
     fileUrl: string
     contractLink: string
+    hasSignatureLink?: boolean
+    linkMissingReason?: string | null
     whatsappQueued: boolean
     whatsappError: string | null
   }>(`/sale/send-contract/${id}`, payload, token)
