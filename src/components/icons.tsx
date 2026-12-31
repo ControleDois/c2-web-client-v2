@@ -565,3 +565,16 @@ export function MapPinIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   )
 }
+
+export function GripIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="currentColor" {...props}>
+      <circle cx="7.5" cy="5" r="1.4" />
+      <circle cx="12.5" cy="5" r="1.4" />
+      <circle cx="7.5" cy="10" r="1.4" />
+      <circle cx="12.5" cy="10" r="1.4" />
+      <circle cx="7.5" cy="15" r="1.4" />
+      <circle cx="12.5" cy="15" r="1.4" />
+    </svg>
+  )
+}

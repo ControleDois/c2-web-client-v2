@@ -139,15 +139,6 @@ export function fetchOwnMenuItems(token: string, companyId: string, search?: str
   return apiGet<OwnMenuItem[]>('/catalog/own/items', { companyId, search: search || undefined }, token)
 }
 
-export function saveOwnMenuItem(
-  token: string,
-  companyId: string,
-  productId: string,
-  data: { active: boolean; name: string; description: string; price: number | null }
-) {
-  return apiPut<{ ok: true }>(`/catalog/own/items/${productId}?companyId=${encodeURIComponent(companyId)}`, data, token)
-}
-
 export function uploadOwnMenuImage(token: string, companyId: string, productId: string, file: File) {
   const form = new FormData()
   form.append('file', file)

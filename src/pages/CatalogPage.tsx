@@ -25,7 +25,7 @@ import { MoneyField } from '../components/form/MoneyField'
 import { Select } from '../components/form/Select'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { GuideSteps, type GuideStep } from '../components/GuideSteps'
-import { OwnMenuTab } from './catalog/OwnMenuTab'
+import { OwnCatalogEditor } from './catalog/editor/OwnCatalogEditor'
 import { BoxIcon, CameraIcon, CloseIcon, DollarSignIcon, SearchIcon, TrashIcon } from '../components/icons'
 import {
   PageHeader,
@@ -355,8 +355,9 @@ export function CatalogPage({ session, company }: CatalogPageProps) {
   return (
     <div className="flex w-full flex-col gap-5 p-4 sm:p-6 lg:p-8">
       <PageHeader eyebrow="Delivery" title="Cardápio nos canais de venda">
-        Aqui você escolhe o que aparece, e por quanto, em cada lugar onde vende: o seu cardápio online e o iFood. O produto
-        e o estoque são um só: vendeu em qualquer lugar, o estoque baixa sozinho.
+        {channelId === 'own'
+          ? 'Monte o seu catálogo e veja ao lado como o cliente vai ver. O iFood usa daqui o que você não mudar nele.'
+          : 'Escolha o que aparece no iFood, e por quanto. O produto e o estoque são um só: vendeu em qualquer lugar, o estoque baixa sozinho.'}
       </PageHeader>
 
       <div>
@@ -387,7 +388,7 @@ export function CatalogPage({ session, company }: CatalogPageProps) {
 
       {channelId === 'own' ? (
         <>
-          <OwnMenuTab session={session} company={company} />
+          <OwnCatalogEditor session={session} company={company} />
           {overview && overview.channels.length === 0 && (
             <Tip title="Quer vender também pelo iFood?">
               Conecte a sua loja em <strong>Configurações → Integrações</strong>. Depois de conectada, ela aparece aqui em cima,
