@@ -10,7 +10,6 @@ export interface FiscalApiAccount {
   live_enabled: boolean
   live_requested_at: string | null
   monthly_document_limit: number | null
-  email_verified_at: string | null
   created_at: string
   companies_count: number
   month_documents: number
