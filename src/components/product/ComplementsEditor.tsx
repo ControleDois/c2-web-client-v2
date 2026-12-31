@@ -109,7 +109,8 @@ export function payloadFromDrafts(drafts: ComplementGroupDraft[]): ProductComple
     name: group.name.trim(),
     required: group.required,
     minimum: Math.max(0, Math.round(Number(group.minimum) || 0)),
-    maximum: Math.max(1, Math.round(Number(group.maximum) || 1)),
+    // 0 = sem limite (o cardápio, o iFood e o pedido já tratam assim)
+    maximum: Math.max(0, Math.round(Number(group.maximum === '' ? 1 : group.maximum) || 0)),
     complement_template_id: group.templateId,
     products: group.templateId
       ? []
@@ -133,7 +134,7 @@ export function complementsError(drafts: ComplementGroupDraft[]): string | null 
     if (!group.name.trim()) return `Dê um nome ao grupo de complementos ${index + 1}.`
     if (group.templateId) continue
     if (group.options.length === 0) return `Adicione pelo menos um complemento no grupo ${label}.`
-    if (Number(group.maximum) < Number(group.minimum)) {
+    if (Number(group.maximum) > 0 && Number(group.maximum) < Number(group.minimum)) {
       return `No grupo ${label}, o máximo não pode ser menor que o mínimo.`
     }
     for (const option of group.options) {
@@ -290,7 +291,7 @@ export function ComplementsEditor({ value, onChange, token }: ComplementsEditorP
               </div>
             </div>
           </div>
-          <p className="mt-2 text-[12px] text-[var(--muted)]">Mínimo e máximo: quantos complementos deste grupo o cliente pode marcar.</p>
+          <p className="mt-2 text-[12px] text-[var(--muted)]">Mínimo e máximo: quantos complementos deste grupo o cliente pode marcar. Máximo 0 = sem limite.</p>
 
           {group.templateId ? (
             <p className="mt-4 rounded-xl bg-[var(--amber-100)] px-4 py-3 text-[13px] text-[var(--ink)]">
