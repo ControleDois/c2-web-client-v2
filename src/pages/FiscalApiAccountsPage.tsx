@@ -222,7 +222,6 @@ export function FiscalApiAccountsPage({ session }: FiscalApiAccountsPageProps) {
                           </p>
                           <p className="text-[12px] text-[var(--muted)]">
                             Desde {formatDate(account.created_at)}
-                            {!account.email_verified_at && ' · e-mail não confirmado'}
                           </p>
                         </td>
                         <td className="py-3 pr-3">
