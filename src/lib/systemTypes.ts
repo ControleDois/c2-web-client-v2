@@ -26,6 +26,15 @@ export const SYSTEM_TYPE_LABELS: Record<number, string> = {
   24: 'Açaí',
 }
 
+// Mídia e Grupo Clube estão desativados: não dá para escolher, mas quem já usa continua vendo o nome.
+const DISABLED_SYSTEM_TYPES = [4, 13]
+
+export function systemTypeOptions(current?: number | string | null): [string, string][] {
+  return Object.entries(SYSTEM_TYPE_LABELS).filter(
+    ([value]) => !DISABLED_SYSTEM_TYPES.includes(Number(value)) || value === String(current),
+  )
+}
+
 export const SYSTEM_TYPE_PROTECAO_VEICULAR = 1
 export const SYSTEM_TYPE_EMPRESTIMO = 3
 export const SYSTEM_TYPE_LOCACAO_VEICULOS = 6
