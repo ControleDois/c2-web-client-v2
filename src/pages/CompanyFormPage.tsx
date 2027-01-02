@@ -10,7 +10,7 @@ import {
   type CompanyRecord,
   type CertificateStatus,
 } from '../lib/companies'
-import { SYSTEM_TYPE_LABELS } from '../lib/systemTypes'
+import { systemTypeOptions } from '../lib/systemTypes'
 import { formatDocument } from '../lib/formatDocument'
 import { formatPhone } from '../lib/formatPhone'
 import { formatCep } from '../lib/formatCep'
@@ -478,7 +478,7 @@ export function CompanyFormPage({ session, companyId, onBack, onSaved, embedded 
                   value={systemType}
                   onChange={(event) => setSystemType(Number(event.target.value))}
                 >
-                  {Object.entries(SYSTEM_TYPE_LABELS).map(([value, label]) => (
+                  {systemTypeOptions(systemType).map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
                     </option>

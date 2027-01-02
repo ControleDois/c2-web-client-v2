@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createRole, fetchRole, updateRole, type RoleRecord } from '../lib/roles'
 import { fetchPermissions, type PermissionRecord } from '../lib/permissions'
-import { SYSTEM_TYPE_LABELS } from '../lib/systemTypes'
+import { systemTypeOptions } from '../lib/systemTypes'
 import { ApiError } from '../lib/api'
 import { TextField } from '../components/form/TextField'
 import { SelectField } from '../components/form/SelectField'
@@ -225,7 +225,7 @@ export function RoleFormPage({ session, roleId, onBack, onSaved }: RoleFormPageP
                   value={systemType}
                   onChange={(event) => setSystemType(Number(event.target.value))}
                 >
-                  {Object.entries(SYSTEM_TYPE_LABELS).map(([value, label]) => (
+                  {systemTypeOptions(systemType).map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
                     </option>
